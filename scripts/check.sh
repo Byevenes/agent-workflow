@@ -665,6 +665,9 @@ chmod +x "$cd_t/agent" "$cd_t/slow"
 echo 'task' >"$cd_t/p.md"
 CD_ARGS=$cd_t/args AGENT_BIN=$cd_t/agent scripts/cursor-delegate.sh --workspace "$cd_t" --prompt "$cd_t/p.md" --role fix --size critical --verifiable full --reason r --out "$cd_t/o.jsonl" || bad "cursor-delegate: fails a clean run"
 grep -qx -- '--trust' "$cd_t/args" || bad "cursor-delegate: --trust missing"
+grep -qx -- '-p' "$cd_t/args" || bad "cursor-delegate: -p missing"
+grep -A1 -x -- '--workspace' "$cd_t/args" | grep -qxF -- "$cd_t" || bad "cursor-delegate: --workspace missing or not the given dir"
+grep -qx -- '--model' "$cd_t/args" || bad "cursor-delegate: --model missing"
 grep -A1 -x -- '--sandbox' "$cd_t/args" | grep -qx enabled || bad "cursor-delegate: --sandbox enabled missing by default"
 if grep -Eqx -- '--force|--yolo|-f' "$cd_t/args"; then bad "cursor-delegate: passes a force flag"; fi
 grep -qF 'no harness or script in `/tmp`' "$cd_t/args" || bad "cursor-delegate: prompt lacks the no-improvised-runner rule"
@@ -1459,6 +1462,21 @@ grep -qF '## Verification ladder (escalera de verificación)' docs/routing.md ||
 for n in 1 2 3 4 5 6 7; do grep -q "^$n\. " docs/routing.md || bad "routing: verification ladder layer $n missing"; done
 grep -qF 'An agent that changes how a zStack skill behaves passes' docs/routing.md || bad "routing: skill-change gate missing"
 for f in skills/zstack/SKILL.md agents/zsensei.md; do grep -qF 'Prueba empíricamente: corre el comando y pega la salida real antes de dar algo por cerrado.' "$f" || bad "$f: prueba empíricamente rule missing"; done
+sh scripts/check-doc-refs.sh || bad "doc-refs: a cited path, section number or agent invocation in the zstack docs is wrong"
+dr=$(mktemp -d)
+mkdir -p "$dr/skills/zstack"
+cp skills/zstack/SKILL.md "$dr/skills/zstack/"
+printf '%s
+' 'see `scripts/nope.sh` and section 9' 'run `agent -p --workspace d "x"`' 'run `agent -p --trust --workspace d --model m-fast "x"`' >"$dr/bad.md"
+printf '%s
+' 'see `skills/zstack/SKILL.md`, section 3, `agent -p --trust --workspace d --model m "x"`' >"$dr/good.md"
+DOC_REFS_ROOT=$dr sh scripts/check-doc-refs.sh good.md >/dev/null || bad "doc-refs: fails a clean doc"
+dr_out=$(DOC_REFS_ROOT=$dr sh scripts/check-doc-refs.sh bad.md 2>&1 || true)
+for s in 'does not exist: scripts/nope.sh' 'section 9 has no heading' 'needs --trust and --workspace' 'names a -fast model'; do
+  printf '%s
+' "$dr_out" | grep -qF -- "$s" || bad "doc-refs: bad fixture did not report: $s"
+done
+rm -rf "$dr"
 for s in 'docs/model-matrix.md' 'section 0' 'section 4' 'section 5'; do grep -qF "$s" docs/routing.md || bad "routing: missing pointer $s"; done
 grep -qF 'follow section 0' agents/opencode/zstack.md || bad "opencode zstack: 2a must point at section 0"
 

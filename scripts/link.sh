@@ -104,9 +104,6 @@ resolve_skill zstack
 link_force "$skill_src" "$HOME_DIR/.cursor/skills/zstack"
 link_force "$skill_src" "$HOME_DIR/.config/opencode/skills/zstack"
 link_new "$skill_src" "$HOME_DIR/.agents/skills/zstack"
-resolve_skill route-work
-route_src="$skill_src"
-link_force "$route_src" "$HOME_DIR/.cursor/skills/route-work"
 for w in zgrill zspec ztickets zpr zretro zwrite zwayfinder to-techspec blast-radius to-analysis client-questionnaire ts-effect-codebase; do
   resolve_skill "$w"
   for dest in "$HOME_DIR/.cursor/skills/$w" "$HOME_DIR/.config/opencode/skills/$w"; do
@@ -119,7 +116,6 @@ for w in zgrill zspec ztickets zpr zretro zwrite zwayfinder to-techspec blast-ra
     link_force "$skill_src" "$dest"
   done
 done
-link_force "$route_src" "$HOME_DIR/.config/opencode/skills/route-work"
 
 for old in \
   "$HOME_DIR/.cursor/rules/route-work.mdc" \

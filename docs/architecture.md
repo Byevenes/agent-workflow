@@ -4,12 +4,12 @@ How this repo is wired and how a task moves through zStack. `skills/zstack/SKILL
 
 ## 1. Repo to user folders
 
-Project agent registration (issue #58, symlinks, the plugin copy, and the zsensei model argument) is `skills/zstack/SKILL.md`. `scripts/link.sh` restores those project links when they are missing or already symlinks, and it links rules, agents, and in-repo skills into the folders the IDE and OpenCode read. A skill pin links that skill at the rev in `skills/versions`. Other skills stay on the checkout. It is idempotent, removes old links that point into this repo (route-work rule, implementer, code-reviewer, coordinator), sets `core.hooksPath` to `.githooks`, removes broken symlinks (only symlinks, never real folders) in `~/.cursor/skills` and `~/.config/opencode/skills`, and mirrors Matt's skills from `~/.agents/skills` and pstack skills when the name is free.
+Project agent registration (issue #58, symlinks, the plugin copy, and the zsensei model argument) is `skills/zstack/SKILL.md`. `scripts/link.sh` restores those project links when they are missing or already symlinks, and it links rules, agents, and in-repo skills into the folders the IDE and OpenCode read. A skill pin links that skill at the rev in `skills/versions`. Other skills stay on the checkout. It is idempotent, removes old links that point into this repo (old route-work rule, implementer, code-reviewer, coordinator), sets `core.hooksPath` to `.githooks`, removes broken symlinks (only symlinks, never real folders) in `~/.cursor/skills` and `~/.config/opencode/skills`, and mirrors Matt's skills from `~/.agents/skills` and pstack skills when the name is free.
 
 ```mermaid
 flowchart LR
   subgraph repo[agent-workflow repo]
-    sk[skills/zstack, route-work alias]
+    sk[skills/zstack]
     wr[skills/zgrill, zspec, ztickets, zpr, zretro, zwayfinder]
     ru[rules/zstack.mdc]
     ag[agents/zigl, zninja, zsensei, zsecurity]
@@ -73,7 +73,6 @@ flowchart LR
   chk --> c2[inline trigger in one file]
   chk --> c3[old names, --force rule, no-comments]
   chk --> c4[link.sh smoke in temp HOME]
-  chk --> c5[route-work alias fails after 2026-12-01]
   chk --> c6[project .cursor/agents symlinks resolve]
   chk --> push[push branch]
   push --> ci[CI check: check.sh and zpr headings in PR body]

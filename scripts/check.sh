@@ -1455,6 +1455,10 @@ grep -qF 'mode = ' docs/examples/clients.toml.example || bad "clients.toml.examp
 
 [ -f docs/routing.md ] || bad "routing: docs/routing.md missing"
 if grep -nE 'grok-|claude-|opus|gpt-|[0-9]{3} changed lines' docs/routing.md >/dev/null; then bad "routing: docs/routing.md copies a model slug or threshold"; fi
+grep -qF '## Verification ladder (escalera de verificación)' docs/routing.md || bad "routing: verification ladder missing"
+for n in 1 2 3 4 5 6 7; do grep -q "^$n\. " docs/routing.md || bad "routing: verification ladder layer $n missing"; done
+grep -qF 'An agent that changes how a zStack skill behaves passes' docs/routing.md || bad "routing: skill-change gate missing"
+for f in skills/zstack/SKILL.md agents/zsensei.md; do grep -qF 'Prueba empíricamente: corre el comando y pega la salida real antes de dar algo por cerrado.' "$f" || bad "$f: prueba empíricamente rule missing"; done
 for s in 'docs/model-matrix.md' 'section 0' 'section 4' 'section 5'; do grep -qF "$s" docs/routing.md || bad "routing: missing pointer $s"; done
 grep -qF 'follow section 0' agents/opencode/zstack.md || bad "opencode zstack: 2a must point at section 0"
 

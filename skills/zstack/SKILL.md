@@ -139,7 +139,7 @@ Review follows the size, not the path (decision: option B). On the inline path, 
 - **Medium.** Deterministic checks and a light review on the diff, with the spec path. The light review confirms the spec still matches the diff. Typecheck, tests, lint, and gitleaks cannot be skipped. The light review rejects a test that passes and proves nothing. Show-me package: the [section 5 delivery report](#5-deliver-and-retro) (pseudocode plus test evidence). Launch zsensei when the change touches security, auth, destructive git, or a public contract, or when the diff exceeds 400 changed lines (additions plus deletions). An error that escapes becomes a new deterministic check through retro, not more skill text.
 - **Large.** `blast-radius` (`skills/blast-radius/SKILL.md`), then `zsensei` with the spec and tickets. That step runs `scripts/blast-radius-callers.sh`.
 
-Prefer automatic barriers (lint, checks, hooks, CI) over more skill text. Each repo should have its own verification skill (`create-verification-skill`, then `verify-<app>`). Client repos: only the checks they already have, and the verification skill lives locally outside the repo.
+Prefer automatic barriers (lint, checks, hooks, CI) over more skill text; a new rule goes in the lowest layer of the verification ladder in `docs/routing.md` that can check it. Prueba empíricamente: corre el comando y pega la salida real antes de dar algo por cerrado. Each repo should have its own verification skill (`create-verification-skill`, then `verify-<app>`). Client repos: only the checks they already have, and the verification skill lives locally outside the repo.
 
 ### Commit-order gate
 

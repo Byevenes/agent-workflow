@@ -20,6 +20,22 @@ Which host runs which kind of work. This is the only host map. It does not copy 
 
 The first personal-repo pointer is `Byevenes/zwt` (`AGENTS.md` at the repo root). An agent starting from this home should read that file for zwt context instead of duplicating it here.
 
+## Verification ladder (escalera de verificación)
+
+Seven layers, from most to least deterministic.
+
+1. Code shape: types, deep modules, codemods, deleting dead code.
+2. Static analysis: custom lint, import boundaries, unused exports.
+3. Tests: property, mutation, golden.
+4. Formal methods: TLA+, Lean.
+5. Runtime: checks that fail while the program runs.
+6. Feedback loop: CI, evals.
+7. Agent judgment: rules and skills, only for what no tool decides.
+
+Every new rule goes in the lowest-numbered layer that can check it. Prose in a rule or skill file is layer 7; write it only when layers 1 to 6 cannot hold the rule, and delete it when a lower layer starts enforcing it.
+
+An agent that changes how a zStack skill behaves passes `scripts/check.sh` (or that skill's eval, when it has one) before the PR and pastes the result. An update that only refreshes stale data (a pin, a date, a path, a count) goes straight to the PR.
+
 ## Where the rest lives
 
 - Models per role and quota fallback: `docs/model-matrix.md`.

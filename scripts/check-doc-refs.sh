@@ -15,8 +15,8 @@ for f in "$@"; do
     grep -q "^## $n\\. " skills/zstack/SKILL.md || { echo "$f: section $n has no heading in skills/zstack/SKILL.md"; fail=1; }
   done
   agent_bad=$(printf '%s\n' "$spans" | grep -E '^agent -p .' | while IFS= read -r s; do
-    case $s in *' --trust'*' --workspace '*) ;; *) echo "$f: agent invocation needs --trust and --workspace: $s" ;; esac
-    case $s in *-fast*) echo "$f: agent invocation names a -fast model: $s" ;; esac
+    case $s in (*' --trust'*' --workspace '*) ;; (*) echo "$f: agent invocation needs --trust and --workspace: $s" ;; esac
+    case $s in (*-fast*) echo "$f: agent invocation names a -fast model: $s" ;; esac
   done || true)
   [ -z "$agent_bad" ] || { printf '%s\n' "$agent_bad"; fail=1; }
 done

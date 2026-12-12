@@ -9,13 +9,6 @@ Each skill was read against the checks that already fail a bad edit. A cut is a 
 - Replaced with a check: none.
 - Why: The file is the caller gate. The graph format, the command, and the private and indirect caller rule are the workflow `scripts/blast-radius-callers.sh` runs. `scripts/check.sh` requires the phrases `including private methods and indirect callers` and `The check fails when the report misses one.` The fixture paragraph is the worked example of that gate. The file is short, so it stays.
 
-## skills/route-work/SKILL.md
-
-- Kept: the whole file (8 lines).
-- Cut: none.
-- Replaced with a check: none.
-- Why: The file is a short alias. It names the skill to read, the two accepted classification prefixes, and the removal date. `scripts/check.sh` already fails if that alias is still linked after 2026-12-01. Nothing in the file is generic teaching apart from that pointer.
-
 ## skills/to-techspec/SKILL.md
 
 - Kept: the whole file (93 lines).

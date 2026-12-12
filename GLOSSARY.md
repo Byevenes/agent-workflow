@@ -7,7 +7,7 @@
 - **Subagent**: an agent spawned for one slice, then finished. It does not own the conversation.
 - **Outer loop**: Grok bots that read tasks and hand them inward. They do not replace the local sessions.
 - **Issue tracker**: for this repo, markdown files under `.scratch/`. Not the host's issue product.
-- **zStack**: the whole flow, from intake to retro (`skills/zstack`). `route-work` is its alias until 2026-12-01.
+- **zStack**: the whole flow, from intake to retro (`skills/zstack`).
 - **zIGL**: the router role that classifies, plans and checks (`agents/zigl.md`, and the zstack skill itself).
 - **zNinja**: the implementer subagent (`agents/zninja.md`).
 - **zSensei**: the reviewer subagent (`agents/zsensei.md`).

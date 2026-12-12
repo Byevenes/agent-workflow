@@ -52,7 +52,7 @@ check_project_agents() {
 n=$(grep -rlF 'Run inline when the Task tool is absent' --exclude-dir=.git --exclude-dir=.scratch --exclude-dir=retros --exclude=check.sh . | wc -l | tr -d ' ')
 [ "$n" -eq 1 ] || bad "inline-trigger sentence must live only in skills/zstack/SKILL.md (found in $n files)"
 
-for f in AGENTS.md rules/zstack.mdc agents/zigl.md agents/opencode/zstack.md skills/route-work/SKILL.md; do
+for f in AGENTS.md rules/zstack.mdc agents/zigl.md agents/opencode/zstack.md; do
   grep -qF 'skills/zstack/SKILL.md' "$f" || bad "$f: must point at skills/zstack/SKILL.md"
 done
 
@@ -248,8 +248,6 @@ if [ -z "${CHECK_NESTED:-}" ]; then
   [ "$before" = "$after" ] || bad "check.sh under a hook's GIT_DIR changed the parent repo config: $(printf '%s\n' "$after" | grep -vxF "$before" | tr '\n' ' ')"
   rm -rf "$hk"
 fi
-
-if [ "$(date +%Y%m%d)" -ge 20261201 ] && { [ -e skills/route-work ] || grep -q route-work scripts/link.sh; }; then bad "route-work alias expired 2026-12-01: delete skills/route-work and its link.sh lines"; fi
 
 grep -qF 'to-techspec cd39260d948a3a300902272aaf9417d48b68ec54' skills/versions || bad "skills/versions: to-techspec pin missing"
 pin_back='delete the line or set the rev to `main` or `HEAD`, then run `scripts/link.sh` again'

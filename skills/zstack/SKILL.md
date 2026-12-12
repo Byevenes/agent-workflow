@@ -1,6 +1,6 @@
 ---
 name: zstack
-description: "zStack: default orchestrator for every coding task (alias: route-work). Classify the change as small, medium, large, or critical, then run only that path: Matt Pocock planning skills before code, the zninja subagent (poteto-mode) for code, or that same flow on the inline trigger in section 3, zsensei and retro after. Use at the start of any task that edits code or config."
+description: "zStack: default orchestrator for every coding task. Classify the change as small, medium, large, or critical, then run only that path: Matt Pocock planning skills before code, the zninja subagent (poteto-mode) for code, or that same flow on the inline trigger in section 3, zsensei and retro after. Use at the start of any task that edits code or config."
 ---
 
 # zStack
@@ -55,7 +55,7 @@ Besides size, record verifiability, with the reason. On every task, ask how the 
 - **Full.** The repo's automated checks (tests, type checks, lint, others it has) prove it is done. They must run green before done. Record which automatic check covers the change.
 - **Partial.** Pixel-perfect UI, copy or visual changes, behavior depending on external systems or data not available locally, or manual flows. The final report lists exactly what could not be verified automatically and how to check each item by hand. The task cannot be marked done without explicit human review. A partial answer blocks code until a written verification plan exists.
 
-Say the size, verifiability, and reason in one line before anything else: `zstack: <size>, <full|partial> verifiable — <reason>`, size one of Small, Medium, Large, Critical. `route-audit.sh` fails a session without it. The old prefix `route-work:` is still accepted until 2026-12-01. A run delegated through `scripts/cursor-delegate.sh` gets this line, plus `zstack delegated: <impl|fix|review>`, from the orchestrator and keeps that size. A hand fix by the orchestrator after a delegated run stays in test files and records `zninja launched: no (orchestrator-fix: <reason>)`; anything larger is a new delegated `fix` run. Details: `docs/delegated-runs.md`.
+Say the size, verifiability, and reason in one line before anything else: `zstack: <size>, <full|partial> verifiable — <reason>`, size one of Small, Medium, Large, Critical. `route-audit.sh` fails a session without it. It still counts the old prefix `route-work:` in past transcripts. A run delegated through `scripts/cursor-delegate.sh` gets this line, plus `zstack delegated: <impl|fix|review>`, from the orchestrator and keeps that size. A hand fix by the orchestrator after a delegated run stays in test files and records `zninja launched: no (orchestrator-fix: <reason>)`; anything larger is a new delegated `fix` run. Details: `docs/delegated-runs.md`.
 
 Right under that line, print the output of `scripts/mode-for.sh <worktree>` (`mode: <mode> (<source>)`). The mode sets how much runs without asking; section 5 still sets which git steps need Brayan's order in every mode.
 

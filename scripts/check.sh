@@ -249,7 +249,7 @@ if [ -z "${CHECK_NESTED:-}" ]; then
   rm -rf "$hk"
 fi
 
-grep -qF 'to-techspec cd39260d948a3a300902272aaf9417d48b68ec54' skills/versions || bad "skills/versions: to-techspec pin missing"
+if awk 'NF > 0 && $1 == "to-techspec" && $2 != "main" && $2 != "HEAD" { found = 1 } END { exit !found }' skills/versions; then bad "skills/versions: to-techspec is pinned again; the pin was released, delete the line or set main or HEAD"; fi
 pin_back='delete the line or set the rev to `main` or `HEAD`, then run `scripts/link.sh` again'
 grep -qF "$pin_back" docs/scripts.md || bad "scripts.md: return to main missing"
 grep -qF "$pin_back" README.md || bad "README: return to main missing"
@@ -342,19 +342,11 @@ for agent in zigl zninja zsensei zsecurity; do
   if [ -L "$p" ] || [ ! -f "$p" ]; then bad "link.sh: second run plugin agent $agent is not a regular file"; fi
   cmp -s "agents/$agent.md" "$p" || bad "link.sh: second run plugin agent $agent differs from the repo"
 done
-pin=cd39260d948a3a300902272aaf9417d48b68ec54
 repo_root=$(CDPATH='' pwd)
-want=$(mktemp)
-git show "$pin:skills/to-techspec/SKILL.md" >"$want"
 for p in .cursor/skills/to-techspec .config/opencode/skills/to-techspec; do
-  target=$(readlink "$tmp/$p")
-  case "$target" in
-    *agent-workflow/skills/to-techspec/"$pin"*) ;;
-    *) bad "link.sh: $p is not pinned at $pin" ;;
-  esac
-  cmp -s "$want" "$tmp/$p/SKILL.md" || bad "link.sh: $p text differs from $pin"
+  [ "$(readlink "$tmp/$p")" = "$repo_root/skills/to-techspec" ] || bad "link.sh: $p does not follow the checkout after the pin release"
+  cmp -s "$tmp/$p/SKILL.md" skills/to-techspec/SKILL.md || bad "link.sh: $p text differs from the checkout"
 done
-rm -f "$want"
 [ "$(readlink "$tmp/.cursor/skills/zstack")" = "$repo_root/skills/zstack" ] || bad "link.sh: zstack left the checkout"
 pinned_once=$(readlink "$tmp/.cursor/skills/to-techspec")
 HOME=$tmp scripts/link.sh >/dev/null

@@ -48,6 +48,22 @@ sections_for() {
         '## Fuera de alcance' \
         '## Casos de QA sugeridos'
       ;;
+    branch-comment)
+      printf '%s\n' '## Comentario de ramas' '## Texto para el grupo del equipo'
+      ;;
+    qa-delivery-doc)
+      printf '%s\n' \
+        '## Objetivos' \
+        '## URL por ambiente' \
+        '## Detalles de la solución' \
+        '## Funcionalidades modificadas a probar' \
+        '## Base de datos' \
+        '## Funcionalidad de la aplicación' \
+        '## Personas interesadas'
+      ;;
+    qa-delivery-email)
+      printf '%s\n' '## Asunto' '## Para' '## CC' '## Cuerpo'
+      ;;
     *)
       usage
       return 2
@@ -342,7 +358,7 @@ check_frontier() {
 
 known_kind() {
   case $1 in
-    analysis|questionnaire|techspec|delivery-note|ticket-comment|qa-inputs) return 0 ;;
+    analysis|questionnaire|techspec|delivery-note|ticket-comment|qa-inputs|branch-comment|qa-delivery-doc|qa-delivery-email) return 0 ;;
     *) return 1 ;;
   esac
 }

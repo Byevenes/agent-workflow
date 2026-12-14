@@ -35,7 +35,7 @@ flowchart LR
 
 ## 2. Task flow
 
-Sizes, the inline trigger, the slice loop, client pre-stage, review gates, and delivery are `skills/zstack/SKILL.md`. Client work never uses `opencode/*` models (`agents/opencode/zstack.md`). The diagram below is the map.
+Sizes, the inline trigger, the slice loop, client pre-stage (analysis flow, or factory mode when the TL wrote a technical story), review gates, and delivery are `skills/zstack/SKILL.md`. Client work never uses `opencode/*` models (`agents/opencode/zstack.md`). The diagram below is the map.
 
 ```mermaid
 flowchart TD

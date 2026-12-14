@@ -28,7 +28,7 @@ So every rule holds by text, none by a blocking barrier. The design is now consi
 
 ## Left out
 
-The model checks the skill text, not the agent's behavior or the code. It drifts when `skills/zstack/SKILL.md` changes. Not modeled: client HU pre-stage, slices, reclassification to Critical, failing checks or retries.
+The model checks the skill text, not the agent's behavior or the code. It drifts when `skills/zstack/SKILL.md` changes. Not modeled: client HU pre-stage (analysis flow and factory mode, both of which end at Classify), slices, reclassification to Critical, failing checks or retries.
 
 ## Run again
 

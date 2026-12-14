@@ -420,6 +420,17 @@ sh scripts/check-draft-sections.sh qa-inputs docs/examples/insumos-qa.md >/dev/n
 grep -vF '## Fuera de alcance' docs/examples/insumos-qa.md > "$d/qa.md"
 if sh scripts/check-draft-sections.sh qa-inputs "$d/qa.md" >/dev/null 2>"$err"; then bad "qa-inputs: missing Fuera de alcance should fail"; fi
 grep -qF 'fail qa-inputs: missing ## Fuera de alcance' "$err" || bad "qa-inputs: stderr should name ## Fuera de alcance"
+for fx in branch-comment:comentario-de-ramas qa-delivery-doc:documento-entrega-qa qa-delivery-email:correo-entrega-qa; do
+  fkind=${fx%%:*}
+  ftpl=docs/examples/factory/${fx#*:}.md
+  sh scripts/check-draft-sections.sh "$fkind" "$ftpl" >/dev/null || bad "factory: $ftpl should pass $fkind"
+  if sh scripts/check-delivery-note.sh "$ftpl" >/dev/null 2>&1; then bad "factory: $ftpl is sendable with its author block"; fi
+  awk '/^BORRAR ANTES DE ENVIAR$/ { skip = 1 } skip && /^## / { skip = 0 } !skip' "$ftpl" > "$d/factory.md"
+  sh scripts/check-delivery-note.sh "$d/factory.md" >/dev/null || bad "factory: $ftpl fails the delivery-note check without its author block"
+  ffirst=$(grep -m1 '^## ' "$ftpl")
+  grep -vxF "$ffirst" "$ftpl" > "$d/factory-miss.md"
+  if sh scripts/check-draft-sections.sh "$fkind" "$d/factory-miss.md" >/dev/null 2>&1; then bad "factory: $fkind without $ffirst should fail"; fi
+done
 awk 'BEGIN{print "## Preguntas"; for(i=1;i<=12;i++) printf "Q%d. item %d dueño:QA\n", i, i; print "## Prioridad"; print "## Bloqueantes"}' > "$d/q12.md"
 env -u ZSTACK_MAX_QUESTIONS_PER_OWNER sh scripts/check-draft-sections.sh questionnaire "$d/q12.md" >/dev/null || bad "questionnaire: 12 for one owner should pass"
 awk 'BEGIN{print "## Preguntas"; for(i=1;i<=16;i++) printf "Q%d. item %d dueño:QA\n", i, i; print "## Prioridad"; print "## Bloqueantes"}' > "$d/q16.md"
@@ -481,6 +492,24 @@ awk 'BEGIN{print "## Preguntas"; for(i=1;i<=16;i++) { printf "Q%d. item %d dueñ
 if env -u ZSTACK_MAX_QUESTIONS_PER_OWNER sh scripts/check-draft-sections.sh questionnaire "$d/p16.md" >/dev/null 2>"$err"; then bad "questionnaire frontier: 16 pendiente for one owner should fail"; fi
 grep -qF 'fail questionnaire: dueño:QA has 16 pendiente questions, max 15 (set ZSTACK_MAX_QUESTIONS_PER_OWNER)' "$err" || bad "questionnaire frontier: cap stderr"
 printf '%s\n' "$section0" | grep -qF 'the parent runs scripts/prestage-handoff.sh' || bad "zstack section 0: parent runs prestage-handoff"
+for s in \
+  '### Factory mode' \
+  'Story absent: the flow below, unchanged.' \
+  'Skip `to-analysis`, `client-questionnaire` and `to-techspec`' \
+  'Blocking: development stops at that point.' \
+  'Non-blocking:' \
+  'feat/<KEY>-<n>-<slug>-main' \
+  'No instance answering is recorded as not run, never as OK.' \
+  'the agent posts and sends nothing' \
+  'Brayan says internal QA approved. Without it, stop.' \
+  'The client'"'"'s PO moves the ticket states.' \
+  'docs/examples/factory/comentario-de-ramas.md' \
+  'docs/examples/factory/documento-entrega-qa.md' \
+  'docs/examples/factory/correo-entrega-qa.md'
+do
+  printf '%s\n' "$section0" | grep -qF -- "$s" || bad "zstack section 0: factory mode missing phrase: $s"
+done
+grep -qF 'factory mode' agents/opencode/zstack.md || bad "opencode zstack: factory mode missing"
 root=$(pwd)
 trap 'rm -rf "$d"' EXIT
 if (cd "$d" && sh "$root/scripts/check-prestage-kdb.sh" >/dev/null 2>"$err"); then bad "kdb: missing sidecar should fail"; fi

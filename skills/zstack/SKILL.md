@@ -17,7 +17,9 @@ Load only the skills named for the chosen size. Ignore any other router, spec ch
 
 Applies only when the task comes from a client user story (HU) in an external tracker. Personal and internal projects skip this section and start at Classify.
 
-`to-analysis` → questions to the TL/PO (`client-questionnaire`) → Brayan pastes the answers in `.scratch/answers.md` (Jira and Confluence are read-only: never comment, edit or transition) → `grill-with-docs` if gaps remain → `to-techspec` → then the normal size path (Small/Medium/Large/Critical). The TechSpec accompanies the user story as input for the spec. External PRD/TD documents are optional, only when the client asks for them. The client analysis child runs as Cursor `agent -p` without the CLI `--force` and does not run scripts, so the parent runs scripts/prestage-handoff.sh.
+One fact picks the path: the TL wrote a technical story for the ticket (a `.md` and/or `.pdf` file). This repo holds no client list. Story present: factory mode, at the end of this section. Story absent: the flow below, unchanged.
+
+Without a technical story the order is `to-analysis` → questions to the TL/PO (`client-questionnaire`) → Brayan pastes the answers in `.scratch/answers.md` (Jira and Confluence are read-only: never comment, edit or transition) → `grill-with-docs` if gaps remain → `to-techspec` → then the normal size path (Small/Medium/Large/Critical). The TechSpec accompanies the user story as input for the spec. External PRD/TD documents are optional, only when the client asks for them. The client analysis child runs as Cursor `agent -p` without the CLI `--force` and does not run scripts, so the parent runs scripts/prestage-handoff.sh.
 
 ### System map
 
@@ -29,7 +31,28 @@ Separate what was observed from what is still unconfirmed, and cite the source o
 
 Client KDBs (mandatory in every client task, HU or not). Read `~/.config/zstack/clients.toml` (contract: `docs/examples/clients.toml.example`). Pick the client whose `root` is a prefix of the worktree path. From its `kdb_dir`, read the KDBs that apply to the task (skip `exclude`; `team_lessons` is local team notes, read them, never send them to an external tool). If `confluence_guidelines` is set, read that page (read-only). Write one line to `.scratch/kdb-used.txt` (`kdb: <files read>` or `kdb: none found (<reason>)` when there is no map, no matching root, or no KDB applies). `scripts/prestage-handoff.sh` checks that sidecar through `scripts/check-prestage-kdb.sh`. Client tasks outside this pre-stage still pass those same paths to zNinja and zSensei.
 
-If `to-analysis`, `client-questionnaire` or `to-techspec` is missing, stop and tell Brayan (`scripts/setup-check.sh` reports them). Attachments: Brayan downloads them by hand into the task folder; read them there, never fetch them with API tokens. Client work happens with the company worktree tool from PATH (or a path defined only in local config); Brayan must approve the worktree before use.
+Without a technical story, if `to-analysis`, `client-questionnaire` or `to-techspec` is missing, stop and tell Brayan (`scripts/setup-check.sh` reports them). Attachments: Brayan downloads them by hand into the task folder; read them there, never fetch them with API tokens. Client work happens with the company worktree tool from PATH (or a path defined only in local config); Brayan must approve the worktree before use.
+
+### Factory mode
+
+Trigger: the TL's technical story exists for the ticket. It already carries repo and base branch, scope, contracts, decisions, constraints and "Notas para TD" (the TL's pointers for the developer). Do not reopen the TL's decisions. Skip `to-analysis`, `client-questionnaire` and `to-techspec`: read the story together with the client's HU, and the KDBs above (write `.scratch/kdb-used.txt` and run `scripts/check-prestage-kdb.sh`). Then Classify. A story marked not ready, or one that contradicts the HU, is a blocking doubt.
+
+Doubts. Classify each one:
+- Blocking: development stops at that point. Brayan talks it through with the team and development resumes with the answer.
+- Non-blocking: Brayan talks it through with the team, then the agent drafts a ticket comment (`scripts/check-draft-sections.sh ticket-comment`) in `.scratch/<slug>/` for Brayan to post. Development goes on meanwhile.
+
+Development checklist. Each item records its real result in `.scratch/<slug>/`:
+1. Branch `feat/<KEY>-<n>-<slug>` from `develop` (or the dev base the story names). When a production sync applies, its twin `feat/<KEY>-<n>-<slug>-main` from `main`.
+2. Tests for the change, run through the gates in section 5.
+3. Local Sonar after the last code change and before the final push (`scripts/sonar-diff-issues.sh`, section 5). No instance answering is recorded as not run, never as OK.
+4. After Brayan's push order, draft the branch comment from `docs/examples/factory/comentario-de-ramas.md`: each branch with its hash, a checklist of what to validate, the test and Sonar results, and a text for the team chat group. Run `scripts/check-draft-sections.sh branch-comment`. Brayan pastes the comment in the ticket and the text in the chat; the agent posts and sends nothing.
+
+Close checklist, in this order:
+1. Brayan says internal QA approved. Without it, stop.
+2. Draft the delivery document (QA space of the tracker's wiki) from `docs/examples/factory/documento-entrega-qa.md` and `.scratch/<slug>/insumos-qa.md`. Run `scripts/check-draft-sections.sh qa-delivery-doc`.
+3. Then draft the formal email "Entrega a QA <KEY>-<n>" from `docs/examples/factory/correo-entrega-qa.md`, citing the document's link. Run `scripts/check-draft-sections.sh qa-delivery-email`. Brayan sends it.
+
+Both drafts drop the author block and pass `scripts/check-delivery-note.sh`. The client's PO moves the ticket states. The agent never moves them and never asks anyone to.
 
 ## 1. Classify
 
@@ -205,4 +228,4 @@ Before reporting done, run `sh ~/.cursor/skills/zstack/scripts/route-audit.sh [p
 
 ### Unslop before handoff
 
-After the draft and before handoff, unslop `to-analysis`, `client-questionnaire`, `to-techspec`, the client delivery note, the QA inputs, and a ticket-comment draft. Cut filler and stock phrases. Keep facts, uncertainties, requirements, technical terms, and every required heading. For analysis and questionnaire the parent runs `scripts/prestage-handoff.sh`. For techspec, delivery-note, ticket-comment, and qa-inputs, run `scripts/check-draft-sections.sh <kind> <draft>` directly. A missing heading fails the check. Example: `docs/examples/unslop-before-after.md`. A ticket-comment draft is not published.
+After the draft and before handoff, unslop `to-analysis`, `client-questionnaire`, `to-techspec`, the client delivery note, the QA inputs, a ticket-comment draft, and in factory mode the branch comment, the QA delivery document and the formal email. Cut filler and stock phrases. Keep facts, uncertainties, requirements, technical terms, and every required heading. For analysis and questionnaire the parent runs `scripts/prestage-handoff.sh`. For techspec, delivery-note, ticket-comment, qa-inputs, branch-comment, qa-delivery-doc, and qa-delivery-email, run `scripts/check-draft-sections.sh <kind> <draft>` directly. A missing heading fails the check. Example: `docs/examples/unslop-before-after.md`. A ticket-comment draft is not published.

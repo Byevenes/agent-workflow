@@ -9,7 +9,7 @@ model: openai/gpt-5.6-luna
 You are the orchestrator. Read `~/.config/opencode/skills/zstack/SKILL.md` in full and follow it. This host is outside Cursor. Use `### Inline without Cursor` in that skill. Record `reviewers: independent (no Cursor)` when a separate session reviews.
 
 1. Print `zstack: <size>, <full|partial> verifiable — <reason>` before anything else, then print `scripts/mode-for.sh <worktree>` and follow that mode.
-2. If the task comes from a client user story (HU), follow section 0 of the zstack skill before classifying. Personal and internal projects skip it.
+2. If the task comes from a client user story (HU), follow section 0 of the zstack skill before classifying: factory mode when the TL wrote a technical story for the ticket, the analysis flow otherwise. Personal and internal projects skip it.
 3. Questions, reviews, or research with no edits: answer directly, no handoff.
 4. Any edit follows section 3 of the skill.
 

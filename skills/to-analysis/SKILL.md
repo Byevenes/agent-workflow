@@ -4,7 +4,7 @@ description: "Produce el análisis técnico previo a la implementación de una H
 disable-model-invocation: true
 ---
 
-A partir de una HU o de un ticket, produce el análisis técnico previo a la implementación. El orden del flujo es la sección 0 de `skills/zstack/SKILL.md`.
+A partir de una HU o de un ticket, produce el análisis técnico previo a la implementación. El orden del flujo es la sección 0 de `skills/zstack/SKILL.md`. Si el TL ya entregó una historia técnica del ticket, no uses este skill: rige el modo fábrica de esa sección.
 
 No diseña la solución final ni escribe código. Reúne evidencia y deja claro qué falta preguntar.
 

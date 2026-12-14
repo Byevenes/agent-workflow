@@ -39,7 +39,7 @@ An agent that changes how a zStack skill behaves passes `scripts/check.sh` (or t
 ## Where the rest lives
 
 - Models per role and quota fallback: `docs/model-matrix.md`.
-- Client user story pre-stage: section 0 of `skills/zstack/SKILL.md`.
+- Client user story pre-stage, including factory mode when the TL wrote a technical story: section 0 of `skills/zstack/SKILL.md`.
 - Review by size: section 4 of `skills/zstack/SKILL.md`.
 - Delivery, merge, push and client commit rules: section 5 of `skills/zstack/SKILL.md`.
 

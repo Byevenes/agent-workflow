@@ -1,6 +1,6 @@
 ---
 name: client-questionnaire
-description: "Produce el cuestionario de un entregable de cliente para que TL y PO respondan antes del TechSpec."
+description: "Produce el cuestionario de un entregable de cliente para que TL y PO respondan antes del TechSpec. No aplica cuando el TL ya entregó una historia técnica (modo fábrica, sección 0 de zstack)."
 disable-model-invocation: true
 ---
 

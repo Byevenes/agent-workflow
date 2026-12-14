@@ -249,7 +249,7 @@ if [ -z "${CHECK_NESTED:-}" ]; then
   rm -rf "$hk"
 fi
 
-grep -qF 'to-techspec cd39260d948a3a300902272aaf9417d48b68ec54' skills/versions || bad "skills/versions: to-techspec pin missing"
+if awk 'NF > 0 && $1 == "to-techspec" && $2 != "main" && $2 != "HEAD" { found = 1 } END { exit !found }' skills/versions; then bad "skills/versions: to-techspec is pinned again; the pin was released, delete the line or set main or HEAD"; fi
 pin_back='delete the line or set the rev to `main` or `HEAD`, then run `scripts/link.sh` again'
 grep -qF "$pin_back" docs/scripts.md || bad "scripts.md: return to main missing"
 grep -qF "$pin_back" README.md || bad "README: return to main missing"
@@ -342,19 +342,11 @@ for agent in zigl zninja zsensei zsecurity; do
   if [ -L "$p" ] || [ ! -f "$p" ]; then bad "link.sh: second run plugin agent $agent is not a regular file"; fi
   cmp -s "agents/$agent.md" "$p" || bad "link.sh: second run plugin agent $agent differs from the repo"
 done
-pin=cd39260d948a3a300902272aaf9417d48b68ec54
 repo_root=$(CDPATH='' pwd)
-want=$(mktemp)
-git show "$pin:skills/to-techspec/SKILL.md" >"$want"
 for p in .cursor/skills/to-techspec .config/opencode/skills/to-techspec; do
-  target=$(readlink "$tmp/$p")
-  case "$target" in
-    *agent-workflow/skills/to-techspec/"$pin"*) ;;
-    *) bad "link.sh: $p is not pinned at $pin" ;;
-  esac
-  cmp -s "$want" "$tmp/$p/SKILL.md" || bad "link.sh: $p text differs from $pin"
+  [ "$(readlink "$tmp/$p")" = "$repo_root/skills/to-techspec" ] || bad "link.sh: $p does not follow the checkout after the pin release"
+  cmp -s "$tmp/$p/SKILL.md" skills/to-techspec/SKILL.md || bad "link.sh: $p text differs from the checkout"
 done
-rm -f "$want"
 [ "$(readlink "$tmp/.cursor/skills/zstack")" = "$repo_root/skills/zstack" ] || bad "link.sh: zstack left the checkout"
 pinned_once=$(readlink "$tmp/.cursor/skills/to-techspec")
 HOME=$tmp scripts/link.sh >/dev/null
@@ -420,6 +412,17 @@ sh scripts/check-draft-sections.sh qa-inputs docs/examples/insumos-qa.md >/dev/n
 grep -vF '## Fuera de alcance' docs/examples/insumos-qa.md > "$d/qa.md"
 if sh scripts/check-draft-sections.sh qa-inputs "$d/qa.md" >/dev/null 2>"$err"; then bad "qa-inputs: missing Fuera de alcance should fail"; fi
 grep -qF 'fail qa-inputs: missing ## Fuera de alcance' "$err" || bad "qa-inputs: stderr should name ## Fuera de alcance"
+for fx in branch-comment:comentario-de-ramas qa-delivery-doc:documento-entrega-qa qa-delivery-email:correo-entrega-qa; do
+  fkind=${fx%%:*}
+  ftpl=docs/examples/factory/${fx#*:}.md
+  sh scripts/check-draft-sections.sh "$fkind" "$ftpl" >/dev/null || bad "factory: $ftpl should pass $fkind"
+  if sh scripts/check-delivery-note.sh "$ftpl" >/dev/null 2>&1; then bad "factory: $ftpl is sendable with its author block"; fi
+  awk '/^BORRAR ANTES DE ENVIAR$/ { skip = 1 } skip && /^## / { skip = 0 } !skip' "$ftpl" > "$d/factory.md"
+  sh scripts/check-delivery-note.sh "$d/factory.md" >/dev/null || bad "factory: $ftpl fails the delivery-note check without its author block"
+  ffirst=$(grep -m1 '^## ' "$ftpl")
+  grep -vxF "$ffirst" "$ftpl" > "$d/factory-miss.md"
+  if sh scripts/check-draft-sections.sh "$fkind" "$d/factory-miss.md" >/dev/null 2>&1; then bad "factory: $fkind without $ffirst should fail"; fi
+done
 awk 'BEGIN{print "## Preguntas"; for(i=1;i<=12;i++) printf "Q%d. item %d dueño:QA\n", i, i; print "## Prioridad"; print "## Bloqueantes"}' > "$d/q12.md"
 env -u ZSTACK_MAX_QUESTIONS_PER_OWNER sh scripts/check-draft-sections.sh questionnaire "$d/q12.md" >/dev/null || bad "questionnaire: 12 for one owner should pass"
 awk 'BEGIN{print "## Preguntas"; for(i=1;i<=16;i++) printf "Q%d. item %d dueño:QA\n", i, i; print "## Prioridad"; print "## Bloqueantes"}' > "$d/q16.md"
@@ -481,6 +484,28 @@ awk 'BEGIN{print "## Preguntas"; for(i=1;i<=16;i++) { printf "Q%d. item %d dueñ
 if env -u ZSTACK_MAX_QUESTIONS_PER_OWNER sh scripts/check-draft-sections.sh questionnaire "$d/p16.md" >/dev/null 2>"$err"; then bad "questionnaire frontier: 16 pendiente for one owner should fail"; fi
 grep -qF 'fail questionnaire: dueño:QA has 16 pendiente questions, max 15 (set ZSTACK_MAX_QUESTIONS_PER_OWNER)' "$err" || bad "questionnaire frontier: cap stderr"
 printf '%s\n' "$section0" | grep -qF 'the parent runs scripts/prestage-handoff.sh' || bad "zstack section 0: parent runs prestage-handoff"
+for s in \
+  '### Factory mode' \
+  'Story absent: the flow below, unchanged.' \
+  'Skip `to-analysis`, `client-questionnaire` and `to-techspec`' \
+  'Blocking: development stops at that point.' \
+  'Non-blocking:' \
+  'No doubt goes straight to the ticket comment.' \
+  'for Brayan'"'"'s conversation with the internal team' \
+  'Brayan decides which doubts really go in the ticket comment' \
+  'If Brayan picks none, there is no comment.' \
+  'feat/<KEY>-<n>-<slug>-main' \
+  'No instance answering is recorded as not run, never as OK.' \
+  'the agent posts and sends nothing' \
+  'Brayan says internal QA approved. Without it, stop.' \
+  'The client'"'"'s PO moves the ticket states.' \
+  'docs/examples/factory/comentario-de-ramas.md' \
+  'docs/examples/factory/documento-entrega-qa.md' \
+  'docs/examples/factory/correo-entrega-qa.md'
+do
+  printf '%s\n' "$section0" | grep -qF -- "$s" || bad "zstack section 0: factory mode missing phrase: $s"
+done
+grep -qF 'factory mode' agents/opencode/zstack.md || bad "opencode zstack: factory mode missing"
 root=$(pwd)
 trap 'rm -rf "$d"' EXIT
 if (cd "$d" && sh "$root/scripts/check-prestage-kdb.sh" >/dev/null 2>"$err"); then bad "kdb: missing sidecar should fail"; fi

@@ -498,6 +498,10 @@ for s in \
   'Skip `to-analysis`, `client-questionnaire` and `to-techspec`' \
   'Blocking: development stops at that point.' \
   'Non-blocking:' \
+  'No doubt goes straight to the ticket comment.' \
+  'for Brayan'"'"'s conversation with the internal team' \
+  'Brayan decides which doubts really go in the ticket comment' \
+  'If Brayan picks none, there is no comment.' \
   'feat/<KEY>-<n>-<slug>-main' \
   'No instance answering is recorded as not run, never as OK.' \
   'the agent posts and sends nothing' \

@@ -37,9 +37,11 @@ Without a technical story, if `to-analysis`, `client-questionnaire` or `to-techs
 
 Trigger: the TL's technical story exists for the ticket. It already carries repo and base branch, scope, contracts, decisions, constraints and "Notas para TD" (the TL's pointers for the developer). Do not reopen the TL's decisions. Skip `to-analysis`, `client-questionnaire` and `to-techspec`: read the story together with the client's HU, and the KDBs above (write `.scratch/kdb-used.txt` and run `scripts/check-prestage-kdb.sh`). Then Classify. A story marked not ready, or one that contradicts the HU, is a blocking doubt.
 
-Doubts. Classify each one:
+Doubts. No doubt goes straight to the ticket comment. List every doubt in `.scratch/<slug>/dudas.md`, each marked blocking or non-blocking, for Brayan's conversation with the internal team.
 - Blocking: development stops at that point. Brayan talks it through with the team and development resumes with the answer.
-- Non-blocking: Brayan talks it through with the team, then the agent drafts a ticket comment (`scripts/check-draft-sections.sh ticket-comment`) in `.scratch/<slug>/` for Brayan to post. Development goes on meanwhile.
+- Non-blocking: development goes on meanwhile.
+
+After that conversation, Brayan decides which doubts really go in the ticket comment. Only then, the agent drafts the ticket comment with exactly those doubts (`scripts/check-draft-sections.sh ticket-comment`) in `.scratch/<slug>/` for Brayan to post. If Brayan picks none, there is no comment.
 
 Development checklist. Each item records its real result in `.scratch/<slug>/`:
 1. Branch `feat/<KEY>-<n>-<slug>` from `develop` (or the dev base the story names). When a production sync applies, its twin `feat/<KEY>-<n>-<slug>-main` from `main`.

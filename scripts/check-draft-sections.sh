@@ -64,6 +64,9 @@ sections_for() {
     qa-delivery-email)
       printf '%s\n' '## Asunto' '## Para' '## CC' '## Cuerpo'
       ;;
+    alcance)
+      printf '%s\n' '## Alcance' '## Discrepancias'
+      ;;
     *)
       usage
       return 2
@@ -157,7 +160,81 @@ EOF
   if [ "$kind" = questionnaire ]; then
     check_questionnaire "$file" || missing=1
   fi
+  if [ "$kind" = alcance ]; then
+    check_alcance "$file" || missing=1
+  fi
   return "$missing"
+}
+
+check_alcance() {
+  awk '
+    function fail(msg) { printf "fail alcance: %s\n", msg; bad = 1 }
+    function trim(s) {
+      sub(/^[[:space:]]+/, "", s)
+      sub(/[[:space:]]+$/, "", s)
+      return s
+    }
+    function split_row(line, cells,    n, i, raw) {
+      sub(/^[[:space:]]+/, "", line)
+      sub(/^\|/, "", line)
+      sub(/\|[[:space:]]*$/, "", line)
+      n = split(line, raw, "|")
+      for (i = 1; i <= n; i++) cells[i] = trim(raw[i])
+      return n
+    }
+    function is_sep(cells, n,    i) {
+      if (n < 1) return 0
+      for (i = 1; i <= n; i++) if (cells[i] !~ /^:?-+:?$/) return 0
+      return 1
+    }
+    function has_ref(cell) {
+      bare = cell
+      gsub(/`/, "", bare)
+      bare = trim(bare)
+      return (cell ~ /[^[:space:]|`]+:[0-9]+/ || bare == "no existe")
+    }
+    BEGIN {
+      bad = 0
+      sec = ""
+      saw_header = 0
+      rows = 0
+      disc = 0
+      bullets = 0
+    }
+    $0 == "## Alcance" { sec = "alcance"; next }
+    $0 == "## Discrepancias" { sec = "disc"; next }
+    /^## / { sec = ""; next }
+    sec == "alcance" && $0 ~ /^[[:space:]]*\|/ {
+      n = split_row($0, cells)
+      if (is_sep(cells, n)) next
+      if (!saw_header) {
+        if (n != 5 || cells[1] != "Repo/módulo" || cells[2] != "Pide la HU" || cells[3] != "Trae la historia técnica" || cells[4] != "Existe en código" || cells[5] != "Estado") {
+          fail("table header must be Repo/módulo, Pide la HU, Trae la historia técnica, Existe en código, Estado")
+        }
+        saw_header = 1
+        next
+      }
+      if (n != 5) {
+        fail("data row must have five cells")
+        next
+      }
+      rows++
+      if (!has_ref(cells[4])) fail("Existe en código needs a file:line or no existe")
+      if (cells[5] != "ok" && cells[5] != "discrepancia") fail("Estado must be ok or discrepancia")
+      if (cells[5] == "discrepancia") disc++
+      next
+    }
+    sec == "disc" && /^- / {
+      bullets++
+      if ($0 !~ /bloqueante/) fail("discrepancy bullet must contain bloqueante")
+    }
+    END {
+      if (!saw_header) fail("missing table under ## Alcance")
+      else if (rows < 1) fail("table needs at least one data row")
+      if (disc != bullets) fail("discrepancia rows must match ## Discrepancias bullets")
+      exit bad
+    }
+  ' "$1" >&2
 }
 
 check_questionnaire() {
@@ -358,7 +435,7 @@ check_frontier() {
 
 known_kind() {
   case $1 in
-    analysis|questionnaire|techspec|delivery-note|ticket-comment|qa-inputs|branch-comment|qa-delivery-doc|qa-delivery-email) return 0 ;;
+    analysis|questionnaire|techspec|delivery-note|ticket-comment|qa-inputs|branch-comment|qa-delivery-doc|qa-delivery-email|alcance) return 0 ;;
     *) return 1 ;;
   esac
 }

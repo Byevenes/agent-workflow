@@ -423,6 +423,21 @@ for fx in branch-comment:comentario-de-ramas qa-delivery-doc:documento-entrega-q
   grep -vxF "$ffirst" "$ftpl" > "$d/factory-miss.md"
   if sh scripts/check-draft-sections.sh "$fkind" "$d/factory-miss.md" >/dev/null 2>&1; then bad "factory: $fkind without $ffirst should fail"; fi
 done
+sh scripts/check-draft-sections.sh alcance docs/examples/factory/alcance.md >/dev/null || bad "alcance: template should pass"
+grep -vxF '## Alcance' docs/examples/factory/alcance.md > "$d/alcance-miss.md"
+if sh scripts/check-draft-sections.sh alcance "$d/alcance-miss.md" >/dev/null 2>&1; then bad "alcance: missing heading should fail"; fi
+printf '%s\n' '## Alcance' 'sin tabla' '## Discrepancias' > "$d/alcance-notable.md"
+if sh scripts/check-draft-sections.sh alcance "$d/alcance-notable.md" >/dev/null 2>&1; then bad "alcance: missing table should fail"; fi
+printf '%s\n' '## Alcance' '| Repo/módulo | Pide la HU | Trae la historia técnica | Existe en código | Estado |' '|---|---|---|---|---|' '| api | listar | listar | en el servicio | ok |' '## Discrepancias' > "$d/alcance-noref.md"
+if sh scripts/check-draft-sections.sh alcance "$d/alcance-noref.md" >/dev/null 2>&1; then bad "alcance: a row without file:line should fail"; fi
+printf '%s\n' '## Alcance' '| Repo/módulo | Pide la HU | Trae la historia técnica | Existe en código | Estado |' '|---|---|---|---|---|' '| api | exportar | listar | src/Items.cs:10 | discrepancia |' '## Discrepancias' > "$d/alcance-unlisted.md"
+if sh scripts/check-draft-sections.sh alcance "$d/alcance-unlisted.md" >/dev/null 2>&1; then bad "alcance: a discrepancy not listed as blocking should fail"; fi
+printf '%s\n' '## Alcance' '| Repo/módulo | Pide la HU | Trae la historia técnica | Existe en código | Estado |' '|---|---|---|---|---|' '| api | exportar | listar | src/Items.cs:10 | discrepancia |' '## Discrepancias' '- HU pide exportar; src/Items.cs:10 solo lista. bloqueante' > "$d/alcance-disc.md"
+sh scripts/check-draft-sections.sh alcance "$d/alcance-disc.md" >/dev/null || bad "alcance: a correct discrepancy should pass"
+printf '%s\n' '## Alcance' '| Repo/módulo | Pide la HU | Trae la historia técnica | Existe en código | Estado |' '|---|---|---|---|---|' '| build | listar | listar | Makefile:12 | ok |' '## Discrepancias' > "$d/alcance-makefile.md"
+sh scripts/check-draft-sections.sh alcance "$d/alcance-makefile.md" >/dev/null || bad "alcance: file:line without extension should pass"
+printf '%s\n' '## Alcance' '| Repo/módulo | Pide la HU | Trae la historia técnica | Existe en código | Estado |' '|---|---|---|---|---|' '| api | listar | listar | no existen tests | ok |' '## Discrepancias' > "$d/alcance-noexisten.md"
+if sh scripts/check-draft-sections.sh alcance "$d/alcance-noexisten.md" >/dev/null 2>&1; then bad "alcance: a phrase containing no existe without file:line should fail"; fi
 awk 'BEGIN{print "## Preguntas"; for(i=1;i<=12;i++) printf "Q%d. item %d dueño:QA\n", i, i; print "## Prioridad"; print "## Bloqueantes"}' > "$d/q12.md"
 env -u ZSTACK_MAX_QUESTIONS_PER_OWNER sh scripts/check-draft-sections.sh questionnaire "$d/q12.md" >/dev/null || bad "questionnaire: 12 for one owner should pass"
 awk 'BEGIN{print "## Preguntas"; for(i=1;i<=16;i++) printf "Q%d. item %d dueño:QA\n", i, i; print "## Prioridad"; print "## Bloqueantes"}' > "$d/q16.md"

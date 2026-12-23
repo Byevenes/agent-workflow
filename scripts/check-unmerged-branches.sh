@@ -3,7 +3,7 @@ set -eu
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR GIT_PREFIX
 
 usage() {
-  printf '%s\n' 'usage: scripts/check-unmerged-branches.sh --repo <dir> --draft <file> [--base <ref>]' >&2
+  printf '%s\n' 'usage: scripts/check-unmerged-branches.sh --repo <dir> --draft <file> [--base <ref>] [--remote]' >&2
   exit 2
 }
 
@@ -14,6 +14,7 @@ ere() {
 repo=
 draft=
 base=
+remote=
 while [ "$#" -gt 0 ]; do
   case $1 in
     --repo|--draft|--base)
@@ -30,6 +31,11 @@ while [ "$#" -gt 0 ]; do
         base=$2
       fi
       shift 2
+      ;;
+    --remote)
+      if [ -n "$remote" ]; then usage; fi
+      remote=1
+      shift
       ;;
     *)
       usage
@@ -56,6 +62,24 @@ if ! git -C "$repo" rev-parse --verify "$base" >/dev/null 2>&1; then
 fi
 
 unmerged=$(git -C "$repo" branch --format='%(refname:short)' --no-merged "$base")
+if [ -n "$remote" ]; then
+  remote_refs=$(git -C "$repo" for-each-ref --format='%(refname)%09%(refname:short)%09%(symref)' --no-merged "$base" refs/remotes)
+  while IFS=$(printf '\t') read -r ref short sym || [ -n "$ref" ]; do
+    [ -n "$ref" ] || continue
+    case $ref in
+      */HEAD) continue ;;
+    esac
+    [ -z "$sym" ] || continue
+    [ -n "$short" ] || continue
+    if [ -z "$unmerged" ]; then
+      unmerged=$short
+    else
+      unmerged=$(printf '%s\n%s' "$unmerged" "$short")
+    fi
+  done <<EOF
+$remote_refs
+EOF
+fi
 if [ -z "$unmerged" ]; then
   if ! grep -qxF 'ramas-fuera-de-base: ninguna' "$draft"; then
     printf '%s\n' 'fail branches: want ramas-fuera-de-base: ninguna' >&2

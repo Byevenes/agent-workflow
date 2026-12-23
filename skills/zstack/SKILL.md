@@ -17,6 +17,8 @@ Load only the skills named for the chosen size. Ignore any other router, spec ch
 
 Applies only when the task comes from a client user story (HU) in an external tracker. Personal and internal projects skip this section and start at Classify.
 
+Optional, before the meeting with the TL (Moment A), whether or not the technical story exists yet: sweep the HU against the real repos, list previous remote branches for the ticket, and write questions anticipated for the TL. Findings name a reference (document and section, or `file:line`), a score, and a suggestion for the author. Output under `.scratch/<slug>/`; doubts go to `.scratch/<slug>/dudas.md`.
+
 One fact picks the path: the TL wrote a technical story for the ticket (a `.md` and/or `.pdf` file). This repo holds no client list. Story present: factory mode, at the end of this section. Story absent: the flow below, unchanged.
 
 Without a technical story the order is `to-analysis` → questions to the TL/PO (`client-questionnaire`) → Brayan pastes the answers in `.scratch/answers.md` (Jira and Confluence are read-only: never comment, edit or transition) → `grill-with-docs` if gaps remain → `to-techspec` → then the normal size path (Small/Medium/Large/Critical). The TechSpec accompanies the user story as input for the spec. External PRD/TD documents are optional, only when the client asks for them. The client analysis child runs as Cursor `agent -p` without the CLI `--force` and does not run scripts, so the parent runs scripts/prestage-handoff.sh.
@@ -35,7 +37,13 @@ Without a technical story, if `to-analysis`, `client-questionnaire` or `to-techs
 
 ### Factory mode
 
-Trigger: the TL's technical story exists for the ticket. It already carries repo and base branch, scope, contracts, decisions, constraints and "Notas para TD" (the TL's pointers for the developer). Do not reopen the TL's decisions. Skip `to-analysis`, `client-questionnaire` and `to-techspec`: read the story together with the client's HU, and the KDBs above (write `.scratch/kdb-used.txt` and run `scripts/check-prestage-kdb.sh`). Then Classify. A story marked not ready, or one that contradicts the HU, is a blocking doubt.
+Trigger: the TL's technical story exists for the ticket. It already carries repo and base branch, scope, contracts, decisions, constraints and "Notas para TD" (the TL's pointers for the developer). Do not reopen the TL's decisions. That rule never prevents raising a concrete contradiction between the technical story and the HU or the real code; such a contradiction is a blocking doubt. Skip `to-analysis`, `client-questionnaire` and `to-techspec`: read the story together with the client's HU, and the KDBs above (write `.scratch/kdb-used.txt` and run `scripts/check-prestage-kdb.sh`). A story marked not ready, or one that contradicts the HU, is a blocking doubt.
+
+Before development starts, write `.scratch/<slug>/alcance.md` from `docs/examples/factory/alcance.md`. The draft is a coherence table, one row per repo or module: what the HU asks, what the technical story brings, and what exists in real code with `file:line`, or `no existe` when that code is absent. Every discrepancy is a blocking doubt in `.scratch/<slug>/dudas.md`. Run `scripts/check-draft-sections.sh alcance .scratch/<slug>/alcance.md`.
+
+Optional, as soon as the TL uploads the technical story (Moment B): cross-check the HU and the real code against the technical story with the same alcance table, and draft early feedback for the TL. Findings name a reference (document and section, or `file:line`), a score, and a suggestion for the author. Doubts go to `.scratch/<slug>/dudas.md`. Nothing is published or sent without the user's approval.
+
+Then Classify.
 
 Doubts. No doubt goes straight to the ticket comment. List every doubt in `.scratch/<slug>/dudas.md`, each marked blocking or non-blocking, for Brayan's conversation with the internal team.
 - Blocking: development stops at that point. Brayan talks it through with the team and development resumes with the answer.

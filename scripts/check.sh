@@ -625,6 +625,13 @@ printf '%s\n' "$er/r" > "$d/.scratch/present-repos.txt"
 if (cd "$d" && sh "$root/scripts/prestage-handoff.sh" analysis "$d/ausente.md" >/dev/null 2>"$err"); then bad "prestage: ausente claim should fail"; fi
 grep -qF 'fail evidence: widgetFlag is in deploy values' "$err" || bad "prestage: ausente stderr"
 grep -qF 'fail branches: other not named' "$err" || bad "prestage: should also name the unmerged branch"
+git -C "$er/r" update-ref refs/remotes/origin/feat-x "$(git -C "$er/r" rev-parse other)"
+git -C "$er/r" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/feat-x
+sh "$root/scripts/check-unmerged-branches.sh" --repo "$er/r" --draft "$d/named.md" >/dev/null || bad "branches: default still ignores remote branches"
+if sh "$root/scripts/check-unmerged-branches.sh" --repo "$er/r" --draft "$d/named.md" --remote >/dev/null 2>"$err"; then bad "branches: unnamed remote should fail with --remote"; fi
+grep -qF 'fail branches: origin/feat-x not named' "$err" || bad "branches: unnamed remote stderr"
+printf '%s\n' '## Resumen' 'rama other origin/feat-x' '```claims' ninguno '```' '## Hallazgos' dos '## Incertidumbres' tres '## Fuentes' cuatro > "$d/namedremote.md"
+sh "$root/scripts/check-unmerged-branches.sh" --repo "$er/r" --draft "$d/namedremote.md" --remote >/dev/null || bad "branches: named local and remote should pass with --remote"
 rm -rf "$er"
 rm -rf "$d"
 trap - EXIT

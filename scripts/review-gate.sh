@@ -39,8 +39,8 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 
-[ -n "$ws" ] && [ -d "$ws" ] || usage
-[ -n "$base" ] && [ -n "$head" ] || usage
+if [ -z "$ws" ] || [ ! -d "$ws" ]; then usage; fi
+if [ -z "$base" ] || [ -z "$head" ]; then usage; fi
 case $checks in green|red|not-run) ;; *) usage ;; esac
 case $quota in
   unknown|exhausted) ;;

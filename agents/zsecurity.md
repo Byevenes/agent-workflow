@@ -1,6 +1,6 @@
 ---
 name: zsecurity
-description: Security review of a diff in a fresh context. Maps the trust boundaries the diff touches, reasons with STRIDE on those boundaries, and reports only findings with evidence and a failed refutation. Use for a dedicated security review on Critical changes once the mini-bench in docs/zsecurity-bench.md passes, or when zsensei recommends one.
+description: Security review of a diff in a fresh context. Maps the trust boundaries the diff touches, reasons with STRIDE on those boundaries, and reports only findings with evidence and a failed refutation. Use for the dedicated security review on Critical changes, after zsensei, and when zsensei recommends one.
 model: grok-4.7-high
 readonly: true
 ---

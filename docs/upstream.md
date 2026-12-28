@@ -8,7 +8,7 @@ Measured when this repo was first published.
 | pstack | Cursor plugin `0.15.46` (installed plugin cache, bumped from `0.15.15`). Not forked. |
 | cursor-team-kit | `1.2.0`, copied into the local Cursor plugins folder from `cursor/plugins`. |
 | addy `security-and-hardening` | `addyosmani/agent-skills` tag `0.6.17` @ `8c99fa36d90068c82d547f7c12a9d67a3e95f4ee`. Installed by `scripts/install-security-hardening.sh`, with `references/security-checklist.md` vendored into the skill folder. |
-| addy `security-auditor` | Not pinned. Replaced by `agents/zsecurity.md` once `docs/zsecurity-bench.md` passes; until then the installed copy stays on the Critical path. |
+| addy `security-auditor` | Not pinned. Replaced by `agents/zsecurity.md` on the Critical path after the mini-bench in `docs/zsecurity-bench.md` passed on 28-12-2026. |
 
 Install Matt again with:
 

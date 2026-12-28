@@ -347,6 +347,21 @@ if command -v gitleaks >/dev/null 2>&1; then
 else
   echo "warn gitleaks: missing (install on the machine; see docs/security-scan.md)"
 fi
+if command -v zwt >/dev/null 2>&1; then
+  zwt_json=$(zwt doctor --output json 2>/dev/null || true)
+  zwt_sv=$(printf '%s\n' "$zwt_json" | sed -n 's/.*"schemaVersion"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -n 1)
+  if [ -z "$zwt_json" ]; then
+    echo "info zwt doctor: --output json produced no output (personal repos pin schemaVersion 1)"
+  elif [ "$zwt_sv" = 1 ]; then
+    echo "info zwt doctor: schemaVersion 1"
+  elif [ -z "$zwt_sv" ]; then
+    echo "info zwt doctor: schemaVersion missing, expected 1 (installed zwt predates the versioned schema)"
+  else
+    echo "info zwt doctor: schemaVersion $zwt_sv, expected 1"
+  fi
+else
+  echo "info zwt: not installed (personal repos use zwt new and zwt doctor --output json)"
+fi
 echo "$scan_info"
 
 exit "$fail"

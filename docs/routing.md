@@ -42,6 +42,18 @@ When a review, or a bug found after it, shows a repeatable class of error, turn 
 
 An intermediate slice runs only deterministic checks: lint, typecheck or build, and tests. It does not launch a review. The review runs once, at the end of the branch, after every slice is committed locally and those checks are green.
 
+## Delivery evidence
+
+Frontend, backend and CLI deliveries show observable evidence before and after the change, with one verdict: `VERIFIED`, `NOT VERIFIED` or `INCONCLUSIVE`. The template, the frontend and backend checks, the retry cap and the sanitizing rules are in `docs/delivery-evidence.md`. Section 5 of `skills/zstack/SKILL.md` asks for that block, and `skills/zpr/SKILL.md` puts it in `## Evidence`.
+
+## UI research
+
+Before implementing a non-trivial UI, research the interaction the way `/ui-research` does: state the decision, open real references instead of recalling them, cite how each finding was known, and close with one recommendation and what to skip. The planning rule is in section 2 of `skills/zstack/SKILL.md`. Do not install a research tool for this.
+
+## Personal repos and zwt
+
+In a personal repo, when `zwt` is installed, create the task worktree with `zwt new <slug>` and check the checkout with `zwt doctor --output json`. Pin the reader to `schemaVersion` 1; a reader pinned to 1 ignores fields it does not know. `scripts/setup-check.sh` reports this as an info line when `zwt` is installed, and never fails the setup for it. Client repos do not use `zwt`.
+
 ## Where the rest lives
 
 - Models per role and quota fallback: `docs/model-matrix.md`.

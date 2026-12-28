@@ -1217,6 +1217,11 @@ grep -qF 'ok gitleaks: present' scripts/setup-check.sh || bad "setup-check: gitl
 grep -qF 'warn gitleaks: missing' scripts/setup-check.sh || bad "setup-check: gitleaks missing warn missing"
 out=$(sh scripts/setup-check.sh || true)
 printf '%s\n' "$out" | grep -Eq '^(ok|warn) gitleaks: (present|missing)' || bad "setup-check: gitleaks status line missing at runtime"
+printf '%s\n' "$out" | grep -Eq '^info zwt(:| doctor:)' || bad "setup-check: zwt info line missing at runtime"
+grep -qF 'zwt doctor --output json' scripts/setup-check.sh || bad "setup-check: zwt doctor --output json call missing"
+grep -qF 'docs/delivery-evidence.md' skills/zpr/SKILL.md || bad "zpr: delivery evidence template missing"
+grep -qF 'docs/delivery-evidence.md' skills/zstack/SKILL.md || bad "zstack: delivery evidence template missing"
+for v in 'VERIFIED' 'NOT VERIFIED' 'INCONCLUSIVE'; do grep -qF "$v" docs/delivery-evidence.md || bad "delivery-evidence: verdict $v missing"; done
 
 lesson=docs/examples/kdb-lesson-timezone.md
 [ -f "$lesson" ] || bad "timezone lesson: missing"

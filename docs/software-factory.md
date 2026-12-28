@@ -20,7 +20,7 @@ flowchart TD
   tdd -->|Small| done[Parent or inline session reads diff and checks]
   tdd -->|Medium| light[deterministic checks and a light review]
   light -->|security, auth, destructive git, public contract, or 400 lines| cr
-  tdd -->|Large| br[blast-radius] --> cr[zsensei: spec still matches diff]
+  tdd -->|Large| br[blast-radius] --> cr[single final zsensei review: spec still matches diff]
   tdd -->|Critical| cr2[zsensei] --> sa[security-auditor]
   light --> retro[retro]
   cr --> retro
@@ -32,7 +32,7 @@ flowchart TD
 
 The Large `blast-radius` step runs `scripts/blast-radius-callers.sh` (`skills/blast-radius/SKILL.md`). The report lists every in-module caller, including private methods and indirect callers. The check fails when the report misses one.
 
-The inline trigger is in section 3 of `skills/zstack/SKILL.md`. That `impl` step then runs in the same session. The check block records `zninja launched: no (inline: <reason>)`. `scripts/route-audit.sh` counts delegated launches only; inline runs show as not launched. Large repeats `impl` once per ticket, each in a new session (Slice loop in the skill). A recovery plan does not replace that new session. Slice verification runs `scripts/classify-test-failures.sh` on the base branch and on HEAD. A HEAD failure is env-known only when the same id and the same detail fail on the base branch. With no base result, every HEAD failure is real. A host that is not Cursor uses `### Inline without Cursor` in section 3 of `skills/zstack/SKILL.md`.
+The inline trigger is in section 3 of `skills/zstack/SKILL.md`. That `impl` step then runs in the same session. The check block records `zninja launched: no (inline: <reason>)`. `scripts/route-audit.sh` counts delegated launches only; inline runs show as not launched. Large repeats `impl` once per ticket, each in a new session (Slice loop in the skill). Each intermediate slice runs only deterministic checks and launches no review. The one zsensei review runs at the single final review gate, after every slice is committed and the deterministic checks are green, and `scripts/review-gate.sh` blocks a second review on the branch unless an exception is recorded. A recovery plan does not replace that new session. Slice verification runs `scripts/classify-test-failures.sh` on the base branch and on HEAD. A HEAD failure is env-known only when the same id and the same detail fail on the base branch. With no base result, every HEAD failure is real. A host that is not Cursor uses `### Inline without Cursor` in section 3 of `skills/zstack/SKILL.md`.
 
 ## Where it is wired
 

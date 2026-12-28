@@ -36,6 +36,12 @@ Every new rule goes in the lowest-numbered layer that can check it. Prose in a r
 
 An agent that changes how a zStack skill behaves passes `scripts/check.sh` (or that skill's eval, when it has one) before the PR and pastes the result. An update that only refreshes stale data (a pin, a date, a path, a count) goes straight to the PR.
 
+## Shift left
+
+When a review, or a bug found after it, shows a repeatable class of error, turn that class into a type, a lint rule, a test, or a CI check before the next review. When the conversion cannot land in the same change, leave an explicit pending item that names the class and the barrier it should become. When the class cannot be automated, write why no lower layer of the verification ladder can hold it, and delete the prose that a barrier already replaced.
+
+An intermediate slice runs only deterministic checks: lint, typecheck or build, and tests. It does not launch a review. The review runs once, at the end of the branch, after every slice is committed locally and those checks are green.
+
 ## Where the rest lives
 
 - Models per role and quota fallback: `docs/model-matrix.md`.

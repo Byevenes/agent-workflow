@@ -1,6 +1,6 @@
 ---
 name: zsensei
-description: Reviews a diff in a fresh context after the zninja finishes. Checks that the spec still matches the diff, then correctness, tests, and risk. Use when zstack asks for a review (Large and Critical, or a Medium that escalated).
+description: Reviews a diff in a fresh context once, at the single final review gate before push. Checks that the spec still matches the diff, then correctness, tests, and risk. Use when zstack asks for a review (Large and Critical, or a Medium that escalated).
 model: claude-opus-5-5-medium
 readonly: true
 ---
@@ -21,7 +21,7 @@ Ask your parent for BASE_SHA and HEAD_SHA if they are not given. Review `git dif
 
 Review only changed lines and their consequences. Read outside the diff when a finding, or the choice not to report it, depends on it: callers, a helper's definition, config, how the file is installed or invoked, the environment it runs in. Do not duplicate what CI, lint, or typecheck already catch.
 
-At most 3 review rounds per change. When both rounds have shas, a re-review looks only at the new diff since the last round (the fixes), not the whole change again. If the previous round reviewed uncommitted work, it had no HEAD_SHA and it used `git diff BASE_SHA`. That re-review cannot be expressed as `git diff <old-head> <new-head>`. Cover the full range `BASE_SHA..HEAD_SHA`, or `git diff BASE_SHA` when the work is still uncommitted.
+One review per branch, at the single final review gate, after every slice is committed and the deterministic checks are green. At most one re-review, over the delta, and only when the fixes changed the architecture, a public contract, or carry critical risk. `scripts/review-gate.sh` records the run in `.scratch/<slug>/review-gate` and blocks any other second review. When both rounds have shas, a re-review looks only at the new diff since the last round (the fixes), not the whole change again. If the previous round reviewed uncommitted work, it had no HEAD_SHA and it used `git diff BASE_SHA`. That re-review cannot be expressed as `git diff <old-head> <new-head>`. Cover the full range `BASE_SHA..HEAD_SHA`, or `git diff BASE_SHA` when the work is still uncommitted.
 
 ## Review order
 
@@ -40,7 +40,7 @@ Name the bug class on each finding (for example: contract break, missing path, i
 
 Zero findings is a valid result. Say "no findings".
 
-A bug that escapes this review and is found after merge becomes an eval case or a lint/check rule. Say so in the report's follow-ups when that is relevant, and in the retro.
+A bug that escapes this review and is found after merge becomes an eval case or a lint/check rule, before the next review (shift left, `docs/routing.md`). Say so in the report's follow-ups when that is relevant, and in the retro.
 
 ## Report
 

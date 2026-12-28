@@ -16,6 +16,8 @@ Read `~/.agents/skills/pr/SKILL.md` and follow it (Summary visual, Evidence, Mer
 
 Write in the repo's language. Never paste secrets, tokens or client data.
 
+Open the PR only after the single final review gate in section 4 of `skills/zstack/SKILL.md`: deterministic checks green, one review over `BASE_SHA..HEAD_SHA`, fixes applied, and local static analysis run when the repo uses it. In `## Evidence`, name the review once, with its verdict and the model that ran, from `.scratch/<slug>/review-gate`.
+
 - Personal repos: use this for every PR. CI fails a body without `## Why`, `## Summary` and `## Merge Danger`.
 - Client repos (the clients root from local config, `$CLIENTS_ROOT/**`, GitLab client MRs): write a suggested body to `.scratch/pr-body.md` for Brayan. Never post it or open the PR or MR yourself.
 

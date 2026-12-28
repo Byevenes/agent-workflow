@@ -6,7 +6,7 @@ ROOT=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
 RULES=$ROOT/docs/delegated-run-rules.md
 
 usage() {
-  echo "usage: scripts/cursor-delegate.sh --workspace <dir> --prompt <file> --out <file> --role impl|fix|review --size Small|Medium|Large|Critical --verifiable full|partial --reason <text> [--model <slug>] [--approval sandbox|auto-review] [--idle <seconds>] [--max <seconds>]" >&2
+  echo "usage: scripts/cursor-delegate.sh --workspace <dir> --prompt <file> --out <file> --role impl|fix|review --size Small|Medium|Large|Critical --verifiable full|partial --reason <text> [--model <slug>] [--approval sandbox|auto-review] [--idle <seconds>] [--max <seconds>] [--base <sha>] [--head <sha>] [--checks green|red|not-run] [--quota <percent|exhausted|unknown>] [--exception <reason>] [--slug <slug>]" >&2
   exit 2
 }
 
@@ -28,6 +28,12 @@ role=''
 size=''
 verifiable=''
 reason=''
+gate_base=''
+gate_head=''
+gate_checks=not-run
+gate_quota=unknown
+gate_exception=''
+gate_slug=''
 
 while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || usage
@@ -43,6 +49,12 @@ while [ $# -gt 0 ]; do
     --size) size=$2 ;;
     --verifiable) verifiable=$2 ;;
     --reason) reason=$2 ;;
+    --base) gate_base=$2 ;;
+    --head) gate_head=$2 ;;
+    --checks) gate_checks=$2 ;;
+    --quota) gate_quota=$2 ;;
+    --exception) gate_exception=$2 ;;
+    --slug) gate_slug=$2 ;;
     *) usage ;;
   esac
   shift 2
@@ -69,6 +81,23 @@ number "$max"
 case $model in
   *-fast|*-fast\[*) [ "${DELEGATE_ALLOW_FAST:-}" = 1 ] || { echo "cursor-delegate: -fast models need an explicit reason; pass another --model or set DELEGATE_ALLOW_FAST=1" >&2; exit 2; } ;;
 esac
+
+if [ "$role" = review ]; then
+  [ -n "$gate_base" ] || gate_base=$(git -C "$ws" merge-base HEAD origin/main 2>/dev/null || git -C "$ws" rev-parse HEAD)
+  [ -n "$gate_head" ] || gate_head=$(git -C "$ws" rev-parse HEAD 2>/dev/null || echo none)
+  set -- check --workspace "$ws" --base "$gate_base" --head "$gate_head" --model "$model" --size "$size" --checks "$gate_checks" --quota "$gate_quota"
+  [ -n "$gate_exception" ] && set -- "$@" --exception "$gate_exception"
+  [ -n "$gate_slug" ] && set -- "$@" --slug "$gate_slug"
+  gate_rc=0
+  gate_out=$(sh "$ROOT/scripts/review-gate.sh" "$@") || gate_rc=$?
+  printf '%s\n' "$gate_out" >&2
+  if [ "$gate_rc" -ne 0 ]; then
+    echo "cursor-delegate: review gate refused this review (exit $gate_rc)" >&2
+    exit "$gate_rc"
+  fi
+  gate_model=$(printf '%s\n' "$gate_out" | sed -n 's/.* model=\([^ ]*\).*/\1/p')
+  [ -n "$gate_model" ] && [ "$gate_model" != none ] && model=$gate_model
+fi
 
 text=$(printf 'zstack: %s, %s verifiable — delegated %s: %s\nzstack delegated: %s\n\n' "$size" "$verifiable" "$role" "$reason" "$role"; cat "$RULES"; printf '\n---\n\n'; cat "$prompt")
 
@@ -125,6 +154,12 @@ fi
 
 rc=0
 wait "$pid" || rc=$?
+if [ "$role" = review ]; then
+  set -- record --workspace "$ws" --base "$gate_base" --head "$gate_head" --model "$model" --size "$size" --checks "$gate_checks" --quota "$gate_quota" --verdict "pending(exit=$rc)"
+  [ -n "$gate_exception" ] && set -- "$@" --exception "$gate_exception"
+  [ -n "$gate_slug" ] && set -- "$@" --slug "$gate_slug"
+  sh "$ROOT/scripts/review-gate.sh" "$@" >&2 || echo "cursor-delegate: review gate record failed" >&2
+fi
 printf 'exit=%s\nend=%s\n' "$rc" "$(date +%Y-%m-%dT%H:%M:%S%z)" >>"$meta"
 if command -v jq >/dev/null 2>&1; then
   jq -r 'select(.type == "result") | .result // empty' "$out" >"$out.txt" 2>/dev/null || true

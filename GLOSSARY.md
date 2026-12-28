@@ -22,7 +22,9 @@
 - **Ticket count**: how many token-budget sessions the estimate covers once holgura is applied.
 - **Printed size**: the size on the classification line, after Classify applies risk and the token budget.
 - **Preferred model**: the slug a role uses when its quota is available.
-- **Quota fallback**: the next slug when that quota is exhausted. The review role has none.
+- **Quota fallback**: the next slug when that quota is exhausted. For the review role it is `grok-4.7-high`, from 80% of Other Models or when that quota is exhausted. From 75% the gate warns. On Critical the owner is asked before the fallback.
+- **Review gate**: the single final review of a branch, recorded per branch in `.scratch/<slug>/review-gate` by `scripts/review-gate.sh`. A second review on the same branch is blocked unless an exception (`architecture`, `public-contract`, or `critical-risk`) is recorded, and at most one re-review is allowed.
+- **Shift left**: turning a repeatable error class found by a review or a later bug into a type, lint, test, or CI check before the next review (`docs/routing.md`).
 - **Effective model**: the slug that actually ran, written at close.
 - **Repo-root path**: a file citation from the repository root, such as `src/Foo/Bar.cs`, written as inline code or as a markdown link target. `scripts/check-repo-paths.sh` rejects a bare name that is not at that root, a working-directory prefix, and a machine-absolute path. It removes a trailing line anchor before the lookup and ignores a glob.
 - **In-module caller**: a symbol in the same module as a changed symbol that reaches it by calls that stay in that module. Private symbols count. The changed symbol is not its own caller. `scripts/blast-radius-callers.sh` lists them and fails when a report misses one.

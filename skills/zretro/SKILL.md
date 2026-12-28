@@ -12,8 +12,9 @@ Read `~/.agents/skills/retro/SKILL.md` and follow it, with these overrides:
 - Rule or skill text is the last resort. Write `no structural fix because <reason>` before you add one.
 - An added agent or a written rule is not ready unless the proposal says why a hook, lint, test, or type is not enough.
 - When a barrier replaces a sentence in a skill, rule or AGENTS.md, delete the sentence in the same change.
-- Start from `~/.cursor/skills/zstack/scripts/route-audit.sh` (agent-workflow: `scripts/route-audit.sh`): every inline edit without a reason and every Large or Critical edit without zsensei is a mistake to retro.
+- Start from `~/.cursor/skills/zstack/scripts/route-audit.sh` (agent-workflow: `scripts/route-audit.sh`): every inline edit without a reason and every Large or Critical branch close without zsensei is a mistake to retro. An intermediate slice without zsensei is not.
 - An error that escapes a Medium review becomes a new deterministic check, not more skill text.
+- Shift left: when a review or a later bug shows a repeatable error class, propose the type, lint, test, or CI check that catches it before the next review. If it cannot land now, leave it as an explicit pending item. If it cannot be automated, say why and delete the prose a barrier replaced.
 - Review every pendiente in the retro log before proposing a new change.
 - Confirm the row when the mistake did not return. The state becomes confirmado.
 - Revert the row when the change did not help. The state becomes revertido, and the script restores the pre-change bytes when that is safe.
@@ -21,7 +22,7 @@ Read `~/.agents/skills/retro/SKILL.md` and follow it, with these overrides:
 - A client proposal is not a log row until the change is applied.
 - When the script is absent, write the same TSV by hand.
 - At close, write `.scratch/<slug>/calibracion.md` with the fields zstack section 5 names.
-- On a Large or Critical close, add a `## Modelos` table to that file, one row per subagent, using the shape in `docs/examples/calibracion-large.md`. Read `docs/model-matrix.md` for the preferred slug. Keep the review role on its Opus slug. A quota miss there is stopped, not a cheaper model.
+- On a Large or Critical close, add a `## Modelos` table to that file, one row per subagent, using the shape in `docs/examples/calibracion-large.md`. Read `docs/model-matrix.md` for the preferred slug. The review role falls back to `grok-4.7-high` from 80% of Other Models or when that quota is exhausted; on Critical a fallback the owner has not chosen is stopped. Also read `.scratch/<slug>/review-gate`: more than one review on the branch without a recorded exception is a mistake to retro.
 - Present the candidates ranked, as Matt's retro says. The user picks.
 - Personal repos: implement the picked barriers in the same PR or a follow-up PR.
 - Client repos: write the proposal to `.scratch/retro-<date>.md` only. Brayan approves before anything changes.

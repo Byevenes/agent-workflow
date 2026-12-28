@@ -35,6 +35,7 @@ The classify line is a real run of that command on the two fixture files. The fu
 - `sh scripts/classify-test-failures.sh docs/examples/test-failure-fixtures/head-env.txt docs/examples/test-failure-fixtures/base.txt` → `env-known`, `net.timeout`, `dial timed out`, exit 0. Limit: those two fixture files.
 - full suite → did not run: this example records one fixture command.
 - tdd → not used
+- review gate → one final review over `BASE_SHA..HEAD_SHA`, recorded in `.scratch/<slug>/review-gate`; deterministic checks were green before it
 
 ```
 zstack check

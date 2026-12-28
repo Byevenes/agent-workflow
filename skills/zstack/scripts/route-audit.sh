@@ -5,11 +5,11 @@ days=${2:-7}
 base="${ROUTE_AUDIT_BASE:-$HOME/.cursor/projects}"
 files=$(find "$base" -path "*${filter}*" -path '*agent-transcripts*' -name '*.jsonl' -not -path '*/subagents/*' -mtime "-$days" 2>/dev/null || true)
 total=0; rw=0; impl=0; pm=0; pa=0; why=0; nowhy=0; noedit=0; norev=0; mupinline=0; nosize=0; legacy=0
-dlg=0; dbig=0; drev=0; ofix=0; report=0
+dlg=0; dbig=0; drev=0; ofix=0; report=0; closed=0; skipped=0; anyrev=0
 canonre='(zstack|route-work): *[*]*(small|medium|large|critical)[*]*, *(full|partial) verifiable'
 sizere='((zstack|route-work)[: (]+[*]*|size: *[*]*|clasific[a-z]* (como )?[*]*|clasificaci.n:? *[*]*|classif[a-z]* (as )?[*]*)(small|medium|large|critical)'
-toolre='"name":"(StrReplace|Write|Edit|MultiEdit|EditNotebook|Delete)"'
-pathre='"name":"(StrReplace|Write|Edit|MultiEdit|EditNotebook|Delete)","input":\{"path":"[^"]*"'
+toolre='"name":"(StrReplace|Write|Edit|MultiEdit|EditNotebook|Delete)"|"name":"CallDynamicTool".*"toolName":"(StrReplace|Write|Edit|MultiEdit|EditNotebook|Delete|ApplyPatch)"'
+pathre='"name":"(StrReplace|Write|Edit|MultiEdit|EditNotebook|Delete)","input":\{"path":"[^"]*"|"name":"CallDynamicTool".*"toolName":"(StrReplace|Write|Edit|MultiEdit|EditNotebook|Delete|ApplyPatch)".*"path":"[^"]*"'
 testre='(/tests?/|[.]tests?/|tests?[.][a-z]+"$|[._-](test|tests|spec)[.][a-z]+"$)'
 for f in $files; do
   total=$((total + 1))
@@ -24,8 +24,12 @@ for f in $files; do
     if [ -n "$size" ]; then legacy=$((legacy + 1)); else nosize=$((nosize + 1)); fi
   fi
   role=$(grep -oE 'zstack delegated: (impl|fix|review)' "$f" | head -1 | sed 's/.*: //' || true)
+  intermediate=0
+  grep -Eq 'zstack slice: intermediate' "$f" && intermediate=1
+  grep -Eq 'zstack close: (branch|task)' "$f" && closed=1
   [ -n "$role" ] && dlg=$((dlg + 1))
   [ "$role" = review ] && case $size in large|critical) drev=$((drev + 1)) ;; esac
+  grep -Eq '"subagent_type":"zsensei"' "$f" && anyrev=$((anyrev + 1))
   alledits=$(grep -oE "$toolre" "$f" | wc -l | tr -d ' ')
   scratchedits=$(grep -oE "$pathre" "$f" | grep -c '/[.]scratch/' || true)
   codeedits=$((alledits - scratchedits))
@@ -45,8 +49,10 @@ for f in $files; do
     esac
     case $size in
       large|critical)
-        if ! grep -q '"subagent_type":"zsensei"' "$f"; then
-          case $role in impl|fix) dbig=$((dbig + 1)) ;; *) norev=$((norev + 1)) ;; esac
+        if ! grep -Eq '"subagent_type":"zsensei"|"toolName":"(Task|Subagent)".*"subagent_type":"zsensei"' "$f"; then
+          if [ "$intermediate" -eq 1 ]; then skipped=$((skipped + 1))
+          else case $role in impl|fix) dbig=$((dbig + 1)) ;; *) norev=$((norev + 1)) ;; esac
+          fi
         fi ;;
       *) ;;
     esac
@@ -56,7 +62,8 @@ for f in $files; do
   elif grep -Eq 'launched: no \((inline|orchestrator-fix): [^<]' "$f"; then why=$((why + 1))
   else nowhy=$((nowhy + 1)); fi
 done
-if [ "$dbig" -gt 0 ] && [ "$drev" -eq 0 ]; then norev=$((norev + dbig)); fi
+if [ "$dbig" -gt 0 ] && [ "$drev" -eq 0 ] && [ "$anyrev" -eq 0 ]; then norev=$((norev + dbig)); fi
+if [ "$closed" -eq 1 ] && [ "$skipped" -gt 0 ] && [ "$drev" -eq 0 ] && [ "$anyrev" -eq 0 ]; then norev=$((norev + skipped)); fi
 echo "sessions (last ${days}d${filter:+, $filter}): $total"
 echo "zstack or route-work invoked: $rw"
 echo "  zninja or implementer launched: $impl"
@@ -70,6 +77,7 @@ echo "orchestrator test fixes with a stated reason: $ofix"
 echo "poteto-mode loaded (zninja or inline): $pm"
 echo "poteto-agent delegates: $pa"
 echo "large or critical edited without zsensei: $norev"
+echo "intermediate slices skipped until branch close: $skipped"
 echo "medium+ inline (edited without zninja): $mupinline"
 echo "size undetected (no classification line): $nosize"
 echo "size in a legacy format (not the canonical zstack line): $legacy"

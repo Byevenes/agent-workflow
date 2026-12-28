@@ -180,8 +180,8 @@ for s in \
   'claude-opus-5-5-medium' \
   'claude-opus-5-5-high' \
   'grok-4.7-xhigh' \
-  'The review role is Claude Opus fixed' \
-  'no quota fallback that downgrades judgment' \
+  'The review role prefers Claude Opus' \
+  'the documented fallback is `grok-4.7-high`' \
   'inherit-parent'
 do
   grep -qF -- "$s" "$mm" || bad "model-matrix missing phrase: $s"
@@ -197,7 +197,7 @@ do
   grep -qF -- "$s" skills/zretro/SKILL.md || bad "zretro skill missing phrase: $s"
 done
 for s in \
-  'fallback = []' \
+  'fallback = ["grok-4.7-high"]' \
   'claude-opus-5-5-medium' \
   'grok-4.7-high'
 do
@@ -1669,5 +1669,65 @@ for f in docs/examples/zsecurity-bench/idor.diff docs/examples/zsecurity-bench/s
   git apply --stat "$f" >/dev/null 2>&1 || bad "zsecurity bench: $f is not a valid diff"
 done
 grep -qF 'agents/zsecurity.md' docs/zsecurity-bench.md || bad "zsecurity-bench.md: agent path missing"
+
+rg_t=$(mktemp -d)
+git init -q "$rg_t"
+git -C "$rg_t" -c user.name=t -c user.email=t@t commit -q --allow-empty -m a
+git -C "$rg_t" checkout -q -b feat/gate
+rg_sha=$(git -C "$rg_t" rev-parse HEAD)
+rg() { sh scripts/review-gate.sh "$@" --workspace "$rg_t" --base "$rg_sha" --head "$rg_sha"; }
+rg_rc=0; rg check --model claude-opus-5-5-high --checks not-run >/dev/null 2>&1 || rg_rc=$?
+[ "$rg_rc" -eq 1 ] || bad "review-gate: checks not run should block the review (exit $rg_rc)"
+rg_rc=0; rg check --model claude-opus-5-5-high --checks red >/dev/null 2>&1 || rg_rc=$?
+[ "$rg_rc" -eq 1 ] || bad "review-gate: red checks should block the review (exit $rg_rc)"
+rg check --model claude-opus-5-5-high --checks green --quota 76 2>/dev/null | grep -q '^review-gate: allow model=claude-opus-5-5-high' || bad "review-gate: 76 should allow the preferred model"
+rg check --model claude-opus-5-5-high --checks green --quota 76 2>&1 >/dev/null | grep -q 'warning' || bad "review-gate: 75 and above should warn"
+rg check --model claude-opus-5-5-high --checks green --quota 80 2>/dev/null | grep -q '^review-gate: fallback model=grok-4.7-high' || bad "review-gate: 80 should fall back to grok-4.7-high"
+rg check --model claude-opus-5-5-high --checks green --quota exhausted 2>/dev/null | grep -q '^review-gate: fallback model=grok-4.7-high' || bad "review-gate: exhausted quota should fall back"
+rg_rc=0; rg check --model claude-opus-5-5-high --checks green --quota 85 --size Critical >/dev/null 2>&1 || rg_rc=$?
+[ "$rg_rc" -eq 3 ] || bad "review-gate: Critical at 85 should ask the owner (exit $rg_rc)"
+[ ! -e "$rg_t/.scratch/feat-gate/review-gate" ] || bad "review-gate: check wrote the state file"
+rg record --model claude-opus-5-5-high --checks green --quota 20 --verdict APPROVE >/dev/null 2>&1 || bad "review-gate: record of the first review failed"
+for k in base_sha= head_sha= model= verdict=APPROVE quota=20; do grep -q "$k" "$rg_t/.scratch/feat-gate/review-gate" || bad "review-gate: state misses $k"; done
+rg_rc=0; rg check --model claude-opus-5-5-high --checks green >/dev/null 2>&1 || rg_rc=$?
+[ "$rg_rc" -eq 1 ] || bad "review-gate: second review without exception should block (exit $rg_rc)"
+rg_rc=0; rg check --model claude-opus-5-5-high --checks green --exception style >/dev/null 2>&1 || rg_rc=$?
+[ "$rg_rc" -eq 2 ] || bad "review-gate: unknown exception should be a usage error (exit $rg_rc)"
+rg check --model claude-opus-5-5-high --checks green --exception public-contract >/dev/null 2>&1 || bad "review-gate: recorded exception should allow one re-review"
+rg record --model claude-opus-5-5-high --checks green --exception public-contract >/dev/null 2>&1 || bad "review-gate: record of the re-review failed"
+rg_rc=0; rg check --model claude-opus-5-5-high --checks green --exception architecture >/dev/null 2>&1 || rg_rc=$?
+[ "$rg_rc" -eq 1 ] || bad "review-gate: a second re-review should block (exit $rg_rc)"
+rm -rf "$rg_t/.scratch"
+cd_t=$(mktemp -d)
+printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@" >"$CD_ARGS"' 'echo "{\"type\":\"result\",\"result\":\"ok\"}"' >"$cd_t/agent"
+chmod +x "$cd_t/agent"
+echo task >"$cd_t/p.md"
+CD_ARGS=$cd_t/args AGENT_BIN=$cd_t/agent scripts/cursor-delegate.sh --workspace "$rg_t" --prompt "$cd_t/p.md" --role review --size large --verifiable full --reason r --model claude-opus-5-5-high --out "$rg_t/r1.jsonl" --checks green --quota 90 >/dev/null 2>&1 || bad "cursor-delegate: review with green checks failed"
+grep -qx 'grok-4.7-high' "$cd_t/args" || bad "cursor-delegate: review at 90 did not fall back to grok-4.7-high"
+grep -q '^run=1 .*model=grok-4.7-high' "$rg_t/.scratch/feat-gate/review-gate" || bad "cursor-delegate: review was not recorded in the review gate"
+if AGENT_BIN=$cd_t/agent scripts/cursor-delegate.sh --workspace "$rg_t" --prompt "$cd_t/p.md" --role review --size large --verifiable full --reason r --model claude-opus-5-5-high --out "$rg_t/r2.jsonl" --checks green >/dev/null 2>&1; then bad "cursor-delegate: second review on the same branch was launched"; fi
+rm -rf "$rg_t/.scratch"
+if AGENT_BIN=$cd_t/agent scripts/cursor-delegate.sh --workspace "$rg_t" --prompt "$cd_t/p.md" --role review --size large --verifiable full --reason r --model claude-opus-5-5-high --out "$rg_t/r3.jsonl" >/dev/null 2>&1; then bad "cursor-delegate: review launched without green checks"; fi
+rm -rf "$rg_t" "$cd_t"
+
+ra_dyn=$(mktemp -d)
+mkdir -p "$ra_dyn/p/agent-transcripts"
+printf '%s\n' 'zstack: Large, full verifiable — x' 'zstack slice: intermediate' '{"name":"Write","input":{"path":"/w/src/A.cs"' '"subagent_type":"zninja"' > "$ra_dyn/p/agent-transcripts/slice.jsonl"
+ROUTE_AUDIT_BASE=$ra_dyn scripts/route-audit.sh >/dev/null || bad "route-audit: fails an intermediate Large slice without zsensei"
+printf '%s\n' 'zstack: Large, full verifiable — x' 'zstack close: branch' > "$ra_dyn/p/agent-transcripts/close.jsonl"
+if ROUTE_AUDIT_BASE=$ra_dyn scripts/route-audit.sh >/dev/null; then bad "route-audit: passes a branch close whose intermediate slices never got zsensei"; fi
+printf '%s\n' 'zstack: Large, full verifiable — x' 'zstack close: branch' '"subagent_type":"zsensei"' > "$ra_dyn/p/agent-transcripts/close.jsonl"
+ROUTE_AUDIT_BASE=$ra_dyn scripts/route-audit.sh >/dev/null || bad "route-audit: fails a branch close reviewed by zsensei"
+rm "$ra_dyn/p/agent-transcripts/slice.jsonl" "$ra_dyn/p/agent-transcripts/close.jsonl"
+printf '%s\n' 'zstack: Medium, full verifiable — x' '{"name":"CallDynamicTool","input":{"namespace":"cursor","toolName":"Delete","arguments":{"path":"/w/src/A.cs"}}' > "$ra_dyn/p/agent-transcripts/dyn.jsonl"
+if ROUTE_AUDIT_BASE=$ra_dyn scripts/route-audit.sh >/dev/null; then bad "route-audit: misses a CallDynamicTool edit without zninja or a reason"; fi
+rm -rf "$ra_dyn"
+
+grep -qF '## Shift left' docs/routing.md || bad "routing: shift left rule missing"
+[ -f docs/adr/0004-single-final-review.md ] || bad "adr: 0004-single-final-review.md missing"
+[ -x scripts/review-gate.sh ] || bad "review-gate: scripts/review-gate.sh missing or not executable"
+for f in docs/scripts.md docs/delegated-runs.md docs/delegated-run-rules.md skills/zstack/SKILL.md; do grep -qF 'scripts/review-gate.sh' "$f" || bad "$f: review gate missing"; done
+grep -qF 'zstack slice: intermediate' skills/zstack/SKILL.md || bad "zstack: intermediate slice marker missing"
+
 [ "$fail" -eq 0 ] && echo "check ok"
 exit "$fail"

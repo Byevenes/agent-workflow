@@ -26,8 +26,14 @@ zstack delegated: fix
 The rules ask the agent to print the first line again as the first line of its reply. `scripts/route-audit.sh` reads both lines from the transcript:
 
 - An `impl` or `fix` run is the implementer, so it counts like a zninja launch (not `medium+ inline`).
-- A Large or Critical `impl` or `fix` run has its independent review in a separate delegated `review` run. route-audit fails when the window has Large or Critical delegated edits and no Large or Critical delegated review.
+- A Large or Critical `impl` or `fix` run has its independent review in a separate delegated `review` run, once, at the single final review gate after every slice is committed. An intermediate slice writes `zstack slice: intermediate` and is not counted as a missing review until a session writes `zstack close: branch` or `zstack close: task`. At that close, route-audit fails when the window has Large or Critical delegated edits and no review.
 - A `review` run writes only its report under `.scratch/`. A write under `.scratch/` is a report, not a code edit, in any session. A `review` run that edits code counts as `medium+ inline`.
+
+## Single final review gate
+
+A delegated `review` run passes through `scripts/review-gate.sh` before the agent starts. Pass `--checks green` only when the deterministic checks ran and passed; the default `not-run` blocks the review. `--quota` is the Other Models percentage, `exhausted`, or `unknown`. The gate warns from 75%, falls back to `grok-4.7-high` from 80% or when exhausted, and on Critical exits 3 so the orchestrator asks the owner first. `--base` and `--head` default to the merge base with `origin/main` and `HEAD`.
+
+The gate keeps one record per branch in `.scratch/<slug>/review-gate` (`<slug>` is the branch name with `/` replaced by `-`). After the run, the launcher appends the base sha, head sha, model, verdict (`pending(exit=<code>)`), and quota. A later review on the same branch is refused unless `--exception architecture`, `--exception public-contract`, or `--exception critical-risk` is passed, and only one such re-review is allowed. Update the verdict afterwards by rewriting that line's `verdict=` field.
 
 ## Orchestrator fixes
 

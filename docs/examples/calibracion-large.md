@@ -15,3 +15,5 @@ This file is the shape of a Large close. It is not a live task. Copy the fields 
 | --- | --- | --- | --- | --- |
 | zninja | implement | grok-4.7-xhigh | grok-4.7-xhigh | no |
 | zsensei | review | claude-opus-5-5-high | claude-opus-5-5-high | no |
+
+The review row is the one final review of the branch, from `.scratch/<slug>/review-gate`. When the quota fallback ran, `effective` is `grok-4.7-high` and `quota_fallback` is `yes`.

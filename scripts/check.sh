@@ -1729,6 +1729,10 @@ if ROUTE_AUDIT_BASE=$ra_dyn scripts/route-audit.sh >/dev/null; then bad "route-a
 rm -rf "$ra_dyn"
 
 grep -qF '## Shift left' docs/routing.md || bad "routing: shift left rule missing"
+for f in skills/zstack/SKILL.md docs/routing.md docs/workflow.md; do
+  grep -qF '3 genuinely distinct visual proposals' "$f" || bad "$f: three visual proposals rule missing"
+  grep -qF 'changes that add no new UI, skip this step' "$f" || bad "$f: visual proposals skip for Small or no new UI missing"
+done
 [ -f docs/adr/0004-single-final-review.md ] || bad "adr: 0004-single-final-review.md missing"
 [ -x scripts/review-gate.sh ] || bad "review-gate: scripts/review-gate.sh missing or not executable"
 for f in docs/scripts.md docs/delegated-runs.md docs/delegated-run-rules.md skills/zstack/SKILL.md; do grep -qF 'scripts/review-gate.sh' "$f" || bad "$f: review gate missing"; done

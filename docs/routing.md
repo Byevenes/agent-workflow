@@ -50,6 +50,10 @@ Frontend, backend and CLI deliveries show observable evidence before and after t
 
 Before implementing a non-trivial UI, research the interaction the way `/ui-research` does: state the decision, open real references instead of recalling them, cite how each finding was known, and close with one recommendation and what to skip. The planning rule is in section 2 of `skills/zstack/SKILL.md`. Do not install a research tool for this.
 
+## Visual proposals
+
+Before creating a repo or writing production code for a non-trivial new UI or an MVP, show 3 genuinely distinct visual proposals so the user can pick a direction. The proposals differ in layout and interaction, not only in color. Combine `principle-exhaust-the-design-space` with `/ui-research`, keep the look clean and free of AI slop, and use synthetic data. After the direction is chosen, write a short PRD or spec with `zgrill` and `zspec`, choose a pragmatic stack for that MVP without over-engineering day 1 and only in technologies the owner controls, then implement and show the delivery evidence. Small tasks, and changes that add no new UI, skip this step. The planning rule is in section 2 of `skills/zstack/SKILL.md`.
+
 ## Personal repos and zwt
 
 In a personal repo, when `zwt` is installed, create the task worktree with `zwt new <slug>` and check the checkout with `zwt doctor --output json`. Pin the reader to `schemaVersion` 1; a reader pinned to 1 ignores fields it does not know. `scripts/setup-check.sh` reports this as an info line when `zwt` is installed, and never fails the setup for it. Client repos do not use `zwt`.

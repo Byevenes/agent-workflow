@@ -52,7 +52,7 @@ flowchart TD
   slices[intermediate slices: deterministic checks only] --> rev
   rev -->|Medium| light[light review]
   rev -->|Medium escalated| zs
-  rev -->|Large or Critical| zs[single final zSensei review before push, via scripts/review-gate.sh; Critical adds security-auditor until zsecurity passes its bench]
+  rev -->|Large or Critical| zs[single final zSensei review before push, via scripts/review-gate.sh; Critical adds zsecurity]
   light --> retro[zretro]
   zs --> retro
   retro --> bar[barrier: hook, lint, test, type, check.sh guard]

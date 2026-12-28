@@ -21,7 +21,7 @@ To pin one skill, add a line to `skills/versions` with the skill name and a tag 
 
 ## How work moves
 
-`rules/zstack.mdc` is always applied, so every new session starts with `skills/zstack`. It classifies the change (small, medium, large, critical), runs Matt Pocock's planning skills for that size, and launches the `zninja` subagent, which loads `poteto-mode` before writing code. The inline trigger is in section 3 of `skills/zstack/SKILL.md`. On that path it runs the same flow in the session and records `zninja launched: no (inline: <reason>)`. A host that is not Cursor uses `### Inline without Cursor` in section 3 of `skills/zstack/SKILL.md`. Large and critical add `zsensei`; critical adds `security-auditor`; every run ends with a `zstack check` block. The map is in `docs/software-factory.md`; diagrams of the wiring, the task flow and the guardrails are in `docs/architecture.md`. `scripts/route-audit.sh` counts delegated launches only; inline runs show as not launched.
+`rules/zstack.mdc` is always applied, so every new session starts with `skills/zstack`. It classifies the change (small, medium, large, critical), runs Matt Pocock's planning skills for that size, and launches the `zninja` subagent, which loads `poteto-mode` before writing code. The inline trigger is in section 3 of `skills/zstack/SKILL.md`. On that path it runs the same flow in the session and records `zninja launched: no (inline: <reason>)`. A host that is not Cursor uses `### Inline without Cursor` in section 3 of `skills/zstack/SKILL.md`. Large and critical add `zsensei`; critical adds `zsecurity`; every run ends with a `zstack check` block. The map is in `docs/software-factory.md`; diagrams of the wiring, the task flow and the guardrails are in `docs/architecture.md`. `scripts/route-audit.sh` counts delegated launches only; inline runs show as not launched.
 
 Grok bots sit on the outer loop: Engineer Lead splits work, Dr Eggbot designs bots, Think-a-bot is recorded in `docs/grok-roster.md`. The agent that delegates is `agents/zigl.md`. It writes code only on that inline fallback.
 
@@ -35,7 +35,7 @@ Grok bots sit on the outer loop: Engineer Lead splits work, Dr Eggbot designs bo
 | Grok Bot | delegates code to the Cursor `agent` CLI, so the Cursor rule applies |
 | Any other harness | read `rules/zstack.mdc` first |
 
-Subagents: `zninja` (loads `poteto-mode`), `zsensei` (checks the spec still matches the diff), and `zsecurity` (diff-only security review, pending its bench in `docs/zsecurity-bench.md`). The OpenCode agents default to free OpenCode Zen models.
+Subagents: `zninja` (loads `poteto-mode`), `zsensei` (checks the spec still matches the diff), and `zsecurity` (diff-only security review on the Critical path after `zsensei`; bench in `docs/zsecurity-bench.md`). The OpenCode agents default to free OpenCode Zen models.
 
 ## Checks
 

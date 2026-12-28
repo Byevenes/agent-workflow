@@ -45,7 +45,7 @@ zstack check
 - not verified automatically: full suite → re-run the repo suite
 - zninja launched: <yes | no (inline: <reason>)>
 - poteto-mode loaded: <yes/no> (<zninja | inline>)
-- reviewers: <none | zsensei | zsensei + security-auditor | inline self-check (small only) | independent (no Cursor)>
+- reviewers: <none | zsensei | zsensei + zsecurity | inline self-check (small only) | independent (no Cursor)>
 - summary: read the head ledger and the base ledger; same id and same detail on the base is env-known; otherwise real; no base ledger means every head failure is real
 - flow: mermaid in this file; the two ledgers meet at compare; no concurrency
 - evidence: sh scripts/classify-test-failures.sh docs/examples/test-failure-fixtures/head-env.txt docs/examples/test-failure-fixtures/base.txt → env-known, net.timeout, dial timed out, exit 0; limit: those two fixture files; full suite did not run

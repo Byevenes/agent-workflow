@@ -21,7 +21,7 @@ flowchart TD
   tdd -->|Medium| light[deterministic checks and a light review]
   light -->|security, auth, destructive git, public contract, or 400 lines| cr
   tdd -->|Large| br[blast-radius] --> cr[single final zsensei review: spec still matches diff]
-  tdd -->|Critical| cr2[zsensei] --> sa[security-auditor]
+  tdd -->|Critical| cr2[zsensei] --> sa[zsecurity]
   light --> retro[retro]
   cr --> retro
   sa --> retro

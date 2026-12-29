@@ -10,7 +10,7 @@ Project agent registration (issue #58, symlinks, the plugin copy, and the zsense
 flowchart LR
   subgraph repo[agent-workflow repo]
     sk[skills/zstack]
-    wr[skills/zgrill, zspec, ztickets, zpr, zretro, zwayfinder]
+    wr[skills/zgrill, zspec, ztickets, zpr, zretro, zwayfinder, design-principles, project-goals]
     ru[rules/zstack.mdc]
     ag[agents/zigl, zninja, zsensei, zsecurity]
     pa[.cursor/agents relative symlinks]
@@ -32,6 +32,7 @@ flowchart LR
 ```
 
 - `skills/zwrite/SKILL.md` writes `AGENTS.md` and files under `rules/`.
+- `skills/design-principles/SKILL.md` records and consults the target repo's design principles. `skills/project-goals/SKILL.md` defines and checks the target repo's success goals.
 
 ## 2. Task flow
 

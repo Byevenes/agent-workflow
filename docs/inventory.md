@@ -16,7 +16,7 @@ MCP already configured: Atlassian, codegraph, context7, engram, Figma Desktop, s
 
 ## Repo skills
 
-`scripts/link.sh` points the skills in `skills/` at Cursor and OpenCode. `ts-effect-codebase` is the TypeScript/Effect baseline and the review bar `zsensei` uses on those repos.
+`scripts/link.sh` points the skills in `skills/` at Cursor and OpenCode. `ts-effect-codebase` is the TypeScript/Effect baseline and the review bar `zsensei` uses on those repos. `design-principles` and `project-goals` read and write the target repo files docs/design-principles.md and docs/project-goals.md. This home does not copy those files.
 
 ## Shared skills folder
 

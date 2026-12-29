@@ -259,6 +259,12 @@ for s in to-analysis client-questionnaire; do
   got=$(awk '/^name:/{ sub(/^name:[[:space:]]*/, ""); gsub(/"/, ""); sub(/[[:space:]]*$/, ""); print; exit }' "skills/$s/SKILL.md" 2>/dev/null || true)
   [ "$got" = "$s" ] || bad "skills/$s: set name to the directory"
 done
+for s in design-principles project-goals; do
+  [ -f "skills/$s/SKILL.md" ] || bad "skills/$s: SKILL.md missing"
+  got=$(awk '/^name:/{ sub(/^name:[[:space:]]*/, ""); gsub(/"/, ""); sub(/[[:space:]]*$/, ""); print; exit }' "skills/$s/SKILL.md" 2>/dev/null || true)
+  [ "$got" = "$s" ] || bad "skills/$s: set name to the directory"
+  grep -qF "$s" scripts/link.sh || bad "link.sh: $s missing from the wrapper loop"
+done
 qfile=skills/client-questionnaire/SKILL.md
 if [ ! -f "$qfile" ] \
   || ! grep -q '^## Preguntas$' "$qfile" \

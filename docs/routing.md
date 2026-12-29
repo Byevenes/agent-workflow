@@ -54,6 +54,14 @@ Before implementing a non-trivial UI, research the interaction the way `/ui-rese
 
 Before creating a repo or writing production code for a non-trivial new UI or an MVP, show 3 genuinely distinct visual proposals so the user can pick a direction. The proposals differ in layout and interaction, not only in color. Combine `principle-exhaust-the-design-space` with `/ui-research`, keep the look clean and free of AI slop, and use synthetic data. After the direction is chosen, write a short PRD or spec with `zgrill` and `zspec`, choose a pragmatic stack for that MVP without over-engineering day 1 and only in technologies the owner controls, then implement and show the delivery evidence. Small tasks, and changes that add no new UI, skip this step. The planning rule is in section 2 of `skills/zstack/SKILL.md`.
 
+## Design principles
+
+Before a design decision or a review, load the target repo's design principles with `design-principles`. The canonical file is docs/design-principles.md in that target repo. This home does not copy it. If the file is missing, or the user asks to draft it, record 5 to 9 principles from repo evidence and leave the file as a draft until the owner confirms. The planning rule is in section 2 of `skills/zstack/SKILL.md`.
+
+## Project goals
+
+When success for a project or a subsystem is undefined, or when judging a change against a named metric, use `project-goals`. The canonical file is docs/project-goals.md in the target repo. This home does not copy it. Never invent a baseline. If a measurement did not run, write `not measured`. The planning rule is in section 2 of `skills/zstack/SKILL.md`.
+
 ## Personal repos and zwt
 
 In a personal repo, when `zwt` is installed, create the task worktree with `zwt new <slug>` and check the checkout with `zwt doctor --output json`. Pin the reader to `schemaVersion` 1; a reader pinned to 1 ignores fields it does not know. `scripts/setup-check.sh` reports this as an info line when `zwt` is installed, and never fails the setup for it. Client repos do not use `zwt`.

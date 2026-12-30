@@ -60,8 +60,11 @@ case $slug in *..*|*/*) usage ;; esac
 top=$(git -C "$ws" rev-parse --show-toplevel)
 state=$top/.scratch/$slug/review-gate
 donef=$top/.scratch/$slug/done-gate
-checks_src=$checks
-if [ -f "$donef" ]; then
+checks_src=missing
+if [ ! -f "$donef" ]; then
+  echo "review-gate: missing $donef; run scripts/done-gate.sh" >&2
+  checks=not-run
+else
   dg_status=$(sed -n 's/^status=//p' "$donef" | tail -n 1)
   dg_head=$(sed -n 's/^head=//p' "$donef" | tail -n 1)
   checks_src=done-gate
@@ -70,8 +73,6 @@ if [ -f "$donef" ]; then
   else
     checks=red
   fi
-elif [ "$checks" = green ]; then
-  checks_src=claimed
 fi
 
 opus=0
@@ -92,6 +93,9 @@ reason=first-review
 if [ "$checks" != green ]; then
   decision=block
   reason="deterministic checks $checks"
+  if [ "$checks_src" = missing ]; then
+    reason="done-gate result missing; run scripts/done-gate.sh first"
+  fi
 elif [ "$prior" -gt 0 ]; then
   kind=rereview
   case $exception in

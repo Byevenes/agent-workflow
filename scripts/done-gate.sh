@@ -3,13 +3,14 @@ set -eu
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR GIT_PREFIX
 
 usage() {
-  echo "usage: scripts/done-gate.sh [--workspace <dir>] [--base <ref>] [--slug <slug>]" >&2
+  echo "usage: scripts/done-gate.sh [--workspace <dir>] [--base <ref>] [--slug <slug>] [--check <command>]..." >&2
   exit 2
 }
 
 ws=$(pwd)
 base=''
 slug=''
+custom=''
 
 while [ $# -gt 0 ]; do
   case $1 in
@@ -26,6 +27,15 @@ while [ $# -gt 0 ]; do
     --slug)
       [ $# -ge 2 ] || usage
       slug=$2
+      shift 2
+      ;;
+    --check)
+      [ $# -ge 2 ] || usage
+      [ -n "$2" ] || usage
+      case $2 in *"
+"*) usage ;; esac
+      custom="${custom}${custom:+
+}$2"
       shift 2
       ;;
     *) usage ;;
@@ -291,6 +301,20 @@ elif make_target test; then
   fi
 else
   skip_check test
+fi
+
+if [ -n "$custom" ]; then
+  printf '%s\n' "$custom" >"$work/custom"
+  while IFS= read -r cmd || [ -n "${cmd:-}" ]; do
+    [ -n "$cmd" ] || continue
+    ran=1
+    rc=0
+    sh -c "$cmd" </dev/null >"$work/out" 2>&1 || rc=$?
+    record "check: $cmd exit=$rc"
+    if [ "$rc" -ne 0 ]; then
+      failed=1
+    fi
+  done <"$work/custom"
 fi
 
 dirty=no

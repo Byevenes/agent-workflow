@@ -102,7 +102,7 @@ for s in \
   'sharpen: applied' \
   'sharpen: skipped (Small)' \
   'sharpen: not run' \
-  'checks=claimed'
+  'A missing `.scratch/<slug>/done-gate` blocks check and record'
 do
   grep -qF -- "$s" "$zs" || bad "zstack skill missing phrase: $s"
 done
@@ -816,6 +816,8 @@ pc_commit() {
   git -C "$pc_repo" -c user.name=Test -c user.email=user@example.com commit -q -m "$2"
 }
 git init -q "$pc_repo"
+git -C "$pc_repo" config user.email user@example.com
+git -C "$pc_repo" config user.name Test
 git -C "$pc_repo" symbolic-ref HEAD refs/heads/main
 printf 'base\n' > "$pc_repo/readme.txt"
 pc_commit readme.txt base
@@ -1031,10 +1033,11 @@ git -C "$pa_repo" checkout -q feat/ok
 git -C "$pa_repo" update-ref refs/remotes/origin/feat/ok "$pa_ok"
 (cd "$pa_repo" && sh "$repo_root/scripts/push-audit.sh" "$pa_base" "$pa_ok" --scope "$pa/scope.txt" --email user@example.com) >/dev/null || bad "push-audit: the branch's own remote ref should not count as a repeated version"
 (cd "$pa_repo" && sh "$repo_root/scripts/push-audit.sh" "$pa_base" "$pa_ok" --scope "$pa/scope.txt" --email user@example.com) >/dev/null || bad "push-audit: clean case should pass"
+pc_run env CLIENT_SKIP_GITLEAKS=1 "$pc_bin" "$b0" "$c_ok" ABC-123
+[ "$pc_rc" -eq 0 ] || bad "push-checks: sibling fallback audit rc=$pc_rc"
+pc_has "ok push-audit"
 mkdir -p "$pa_repo/scripts"
 cp scripts/push-audit.sh "$pa_repo/scripts/push-audit.sh"
-pc_run env CLIENT_SKIP_GITLEAKS=1 "$pc_bin" "$b0" "$c_ok" ABC-123
-[ "$pc_rc" -eq 0 ] || bad "push-checks: still passes when the fixture repo has no push-audit"
 mkdir -p "$pa_repo/hooks"
 git -C "$pa_repo" checkout -q -b feat/hook "$pa_base"
 mkdir -p "$pa_repo/src"
@@ -1047,11 +1050,43 @@ pc_rc=0
 pc_out=$(cd "$pa_repo" && env CLIENT_SKIP_GITLEAKS=1 "$pc_bin" "$pa_base" "$pa_hk" ABC-123 2>&1) || pc_rc=$?
 [ "$pc_rc" -eq 0 ] || bad "push-checks: audit clean rc=$pc_rc out=$pc_out"
 printf '%s\n' "$pc_out" | grep -qF 'ok push-audit' || bad "push-checks: did not run push-audit when the script exists"
-rm -rf "$pa"
+fb=$(mktemp -d)
+mkdir -p "$fb/hooks" "$fb/home/.cursor/skills"
+cp "$pc_bin" "$fb/hooks/push-checks"
+chmod +x "$fb/hooks/push-checks"
+ln -s "$repo_root/skills/zstack" "$fb/home/.cursor/skills/zstack"
+fb_rc=0
+fb_out=$(cd "$pc_repo" && env HOME="$fb/home" AGENT_WORKFLOW_HOME= CLIENT_SKIP_GITLEAKS=1 "$fb/hooks/push-checks" "$b0" "$c_ok" ABC-123 2>&1) || fb_rc=$?
+[ "$fb_rc" -eq 0 ] || bad "push-checks: linked skill fallback rc=$fb_rc out=$fb_out"
+printf '%s\n' "$fb_out" | grep -qF 'ok push-audit' || bad "push-checks: linked skill fallback did not run audit"
+ms=$(mktemp -d)
+mkdir -p "$ms/hooks" "$ms/home"
+cp "$pc_bin" "$ms/hooks/push-checks"
+chmod +x "$ms/hooks/push-checks"
+ms_rc=0
+ms_out=$(cd "$pc_repo" && env HOME="$ms/home" AGENT_WORKFLOW_HOME= CLIENT_SKIP_GITLEAKS=1 "$ms/hooks/push-checks" "$b0" "$c_ok" ABC-123 2>&1) || ms_rc=$?
+[ "$ms_rc" -ne 0 ] || bad "push-checks: missing audit should fail"
+printf '%s\n' "$ms_out" | grep -qF 'push-audit.sh not found' || bad "push-checks: missing audit message unclear"
+pc_run_all env PUSH_AUDIT_BIN="$pc/no-such-audit" CLIENT_SKIP_GITLEAKS=1 "$pc_bin" "$b0" "$c_ok" ABC-123
+[ "$pc_rc" -ne 0 ] || bad "push-checks: missing PUSH_AUDIT_BIN should fail"
+pc_has "PUSH_AUDIT_BIN is not a file"
+git -C "$pc_repo" checkout -q -B ABC-999 "$b0"
+printf 'nb\n' > "$pc_repo/foreign-nb.txt"
+git -C "$pc_repo" add foreign-nb.txt
+git -C "$pc_repo" -c user.name=Other -c user.email=other@example.com commit -q -m foreign-nb
+nb=$(git -C "$pc_repo" rev-parse HEAD)
+pc_run_all env CLIENT_SKIP_GITLEAKS=1 "$pc_bin" "" "$nb" ABC-999
+[ "$pc_rc" -ne 0 ] || bad "push-checks: new branch empty base should run audit"
+printf '%s\n' "$pc_out" | grep -qF "fail foreign: $nb other@example.com" || bad "push-checks: new branch empty base missed foreign author"
+if (cd "$pa_repo" && sh "$repo_root/scripts/push-audit.sh" "" "$pa_fr" --email user@example.com) >"$pa/nb" 2>&1; then bad "push-audit: empty base foreign author should fail"; fi
+grep -qF "fail foreign: $pa_fr other@example.com" "$pa/nb" || bad "push-audit: empty base foreign author missing sha and email"
+rm -rf "$fb" "$ms" "$pa"
 z40=$(printf '%040d' 0)
 ph=$(mktemp -d)
 mkdir -p "$ph/Clients/app"
 git init -q "$ph/Clients/app/r"
+git -C "$ph/Clients/app/r" config user.email user@example.com
+git -C "$ph/Clients/app/r" config user.name Test
 printf 'ok\n' > "$ph/Clients/app/r/readme.txt"
 git -C "$ph/Clients/app/r" add readme.txt
 git -C "$ph/Clients/app/r" -c user.name=Test -c user.email=user@example.com commit -q -m base
@@ -1800,12 +1835,17 @@ git -C "$rg_t" -c user.name=t -c user.email=t@t commit -q --allow-empty -m a
 git -C "$rg_t" checkout -q -b feat/gate
 rg_sha=$(git -C "$rg_t" rev-parse HEAD)
 rg() { sh scripts/review-gate.sh "$@" --workspace "$rg_t" --base "$rg_sha" --head "$rg_sha"; }
-rg_rc=0; rg check --model claude-opus-5-5-high --checks not-run >/dev/null 2>&1 || rg_rc=$?
-[ "$rg_rc" -eq 1 ] || bad "review-gate: checks not run should block the review (exit $rg_rc)"
-rg_rc=0; rg check --model claude-opus-5-5-high --checks red >/dev/null 2>&1 || rg_rc=$?
-[ "$rg_rc" -eq 1 ] || bad "review-gate: red checks should block the review (exit $rg_rc)"
+rg_rc=0
+rg_err=$(rg check --model claude-opus-5-5-high --checks green --quota 20 2>&1 >/dev/null) || rg_rc=$?
+[ "$rg_rc" -eq 1 ] || bad "review-gate: missing done-gate file should block even with --checks green (exit $rg_rc)"
+printf '%s\n' "$rg_err" | grep -qF "$rg_t/.scratch/feat-gate/done-gate" || bad "review-gate: missing done-gate message lacks the path"
+printf '%s\n' "$rg_err" | grep -qF 'scripts/done-gate.sh' || bad "review-gate: missing done-gate message lacks scripts/done-gate.sh"
+if printf '%s\n' "$rg_err" | grep -q 'checks=claimed'; then bad "review-gate: missing done-gate file printed checks=claimed"; fi
+rg_rc=0; rg record --model claude-opus-5-5-high --checks green --quota 20 --verdict APPROVE >/dev/null 2>&1 || rg_rc=$?
+[ "$rg_rc" -eq 1 ] || bad "review-gate: missing done-gate file should block record (exit $rg_rc)"
+mkdir -p "$rg_t/.scratch/feat-gate"
+printf 'head=%s\ndirty=no\nstatus=green\nlint exit=0\n' "$rg_sha" > "$rg_t/.scratch/feat-gate/done-gate"
 rg check --model claude-opus-5-5-high --checks green --quota 76 2>/dev/null | grep -q '^review-gate: allow model=claude-opus-5-5-high' || bad "review-gate: 76 should allow the preferred model"
-rg check --model claude-opus-5-5-high --checks green --quota 20 2>/dev/null | grep -q 'checks=claimed' || bad "review-gate: missing done-gate file should say checks=claimed"
 rg check --model claude-opus-5-5-high --checks green --quota 76 2>&1 >/dev/null | grep -q 'warning' || bad "review-gate: 75 and above should warn"
 rg check --model claude-opus-5-5-high --checks green --quota 80 2>/dev/null | grep -q '^review-gate: fallback model=grok-4.7-high' || bad "review-gate: 80 should fall back to grok-4.7-high"
 rg check --model claude-opus-5-5-high --checks green --quota exhausted 2>/dev/null | grep -q '^review-gate: fallback model=grok-4.7-high' || bad "review-gate: exhausted quota should fall back"
@@ -1834,6 +1874,8 @@ printf 'head=%s\ndirty=no\nstatus=green\n' deadbeefdeadbeefdeadbeefdeadbeefdeadb
 rg_rc=0; rg check --model claude-opus-5-5-high --checks green --quota 20 >/dev/null 2>&1 || rg_rc=$?
 [ "$rg_rc" -eq 1 ] || bad "review-gate: stale done-gate head should block (exit $rg_rc)"
 rm -rf "$rg_t/.scratch"
+mkdir -p "$rg_t/.scratch/feat-gate"
+printf 'head=%s\ndirty=no\nstatus=green\nlint exit=0\n' "$rg_sha" > "$rg_t/.scratch/feat-gate/done-gate"
 dg=$(mktemp -d)
 git init -q "$dg"
 git -C "$dg" symbolic-ref HEAD refs/heads/main
@@ -1855,6 +1897,23 @@ printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@" > lint.args' 'exit 1' > "$dg/lint.
 if (cd "$dg" && sh "$repo_root/scripts/done-gate.sh" --base "$dg_base" --slug feat-done) >/dev/null 2>&1; then bad "done-gate: failing lint should exit non-zero"; fi
 grep -q '^status=red$' "$dg/.scratch/feat-done/done-gate" || bad "done-gate: failing lint should write status=red"
 rm -rf "$dg"
+dgc=$(mktemp -d)
+git init -q "$dgc"
+git -C "$dgc" symbolic-ref HEAD refs/heads/main
+printf 'ok\n' > "$dgc/readme.txt"
+git -C "$dgc" add -A
+git -C "$dgc" -c user.name=t -c user.email=t@t commit -q -m base
+dgc_base=$(git -C "$dgc" rev-parse HEAD)
+git -C "$dgc" checkout -q -b feat/custom
+printf 'change\n' >> "$dgc/readme.txt"
+(cd "$dgc" && sh "$repo_root/scripts/done-gate.sh" --base "$dgc_base" --slug feat-custom --check 'printf ran > ran.ok' --check 'exit 0') >/dev/null || bad "done-gate: passing custom check should pass"
+grep -q '^status=green$' "$dgc/.scratch/feat-custom/done-gate" || bad "done-gate: passing custom check should write status=green"
+grep -q '^ran$' "$dgc/ran.ok" || bad "done-gate: custom check did not run"
+grep -q 'check: printf ran > ran.ok exit=0' "$dgc/.scratch/feat-custom/done-gate" || bad "done-gate: passing custom check missing real exit"
+if (cd "$dgc" && sh "$repo_root/scripts/done-gate.sh" --base "$dgc_base" --slug feat-custom --check 'exit 7') >/dev/null 2>&1; then bad "done-gate: failing custom check should exit non-zero"; fi
+grep -q '^status=red$' "$dgc/.scratch/feat-custom/done-gate" || bad "done-gate: failing custom check should write status=red"
+grep -q 'check: exit 7 exit=7' "$dgc/.scratch/feat-custom/done-gate" || bad "done-gate: failing custom check missing real exit"
+rm -rf "$dgc"
 cd_t=$(mktemp -d)
 printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@" >"$CD_ARGS"' 'echo "{\"type\":\"result\",\"result\":\"ok\"}"' >"$cd_t/agent"
 chmod +x "$cd_t/agent"

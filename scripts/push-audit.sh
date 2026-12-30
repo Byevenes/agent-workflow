@@ -4,6 +4,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR G
 
 usage() {
   echo "usage: scripts/push-audit.sh <base> <head> [--scope <file>] [--email <addr>] [--slug <slug>]" >&2
+  echo "base may be empty or all zeros for a new branch; then commits are those on head that are not on any remote" >&2
   exit 2
 }
 
@@ -36,8 +37,16 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-base_hex=$(git rev-parse --verify "$base")
+empty_base=0
+case $base in
+  '') empty_base=1 ;;
+  *[!0]*) ;;
+  *) empty_base=1 ;;
+esac
 head_hex=$(git rev-parse --verify "$head")
+if [ "$empty_base" -eq 0 ]; then
+  base_hex=$(git rev-parse --verify "$base")
+fi
 
 if [ -z "$slug" ]; then
   branch=$(git rev-parse --abbrev-ref HEAD)
@@ -97,7 +106,17 @@ in_scope() {
 }
 
 if [ -n "$scope" ] && [ -f "$scope" ]; then
-  git diff --name-only "$base_hex" "$head_hex" >"$work/names"
+  if [ "$empty_base" -eq 1 ]; then
+    git rev-list "$head_hex" --not --remotes >"$work/commits"
+    : >"$work/names.raw"
+    while IFS= read -r sha || [ -n "${sha:-}" ]; do
+      [ -n "$sha" ] || continue
+      git diff-tree --no-commit-id --name-only -r --root "$sha" >>"$work/names.raw"
+    done <"$work/commits"
+    sort -u "$work/names.raw" >"$work/names"
+  else
+    git diff --name-only "$base_hex" "$head_hex" >"$work/names"
+  fi
   while IFS= read -r path || [ -n "${path:-}" ]; do
     [ -n "$path" ] || continue
     if ! in_scope "$path" "$scope"; then
@@ -114,7 +133,11 @@ fi
 if [ -z "$email" ]; then
   report skip "foreign: no identity"
 else
-  git log --format='%H %ae' "$base_hex..$head_hex" >"$work/authors"
+  if [ "$empty_base" -eq 1 ]; then
+    git log --format='%H %ae' "$head_hex" --not --remotes >"$work/authors"
+  else
+    git log --format='%H %ae' "$base_hex..$head_hex" >"$work/authors"
+  fi
   while IFS= read -r line || [ -n "${line:-}" ]; do
     [ -n "$line" ] || continue
     sha=${line%% *}

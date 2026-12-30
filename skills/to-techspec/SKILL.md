@@ -47,13 +47,12 @@ Si aún no hay respuestas del TL/PO, no generes la TechSpec: propone primero `cl
 14. Pendientes: tabla `ID | Pendiente | Dueño | Bloquea` con valores `bloquea TechSpec`, `bloquea PRD`, `bloquea implementación` o `no bloquea`.
 15. Insumos para el PRD (solo uso interno): qué debe tomar el PRD tal cual de esta TechSpec. En un documento que se entrega a terceros, se omite; los Criterios de verificación (§13) cubren lo comprobable.
 
-Secciones opcionales, antes del Registro de cambios:
+Secciones opcionales:
 
 - **Términos:** glosario breve cuando el ticket usa nombres de negocio que no coinciden con el código.
 - **Rollback:** cómo revertir cada cambio de riesgo y qué queda igual.
 - **Observaciones y oportunidades de mejora (fuera de alcance):** de 3 a 5 puntos con evidencia, sin compromisos. Aclara que cada uno requiere su propio requerimiento por el riesgo de regresión.
-
-**Registro de cambios** siempre al final, después de cualquier sección opcional: versión, fecha y cambio, sin autor.
+- **Registro de cambios:** opcional. Se puede omitir en una primera entrega que solo tuvo ajustes internos del borrador. Cuando está presente, va al final, después de cualquier otra sección opcional: versión, fecha y cambio, sin autor.
 
 ## Neutralidad
 

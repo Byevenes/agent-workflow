@@ -16,7 +16,7 @@ The orchestrator then runs, outside the sandbox and in the same worktree, every 
 
 ## Classification line
 
-Every delegated run carries the size the orchestrator already decided. The launcher requires `--role impl|fix|review`, `--size`, `--verifiable` and `--reason`, and puts two lines at the top of the prompt:
+Every delegated run carries the size the orchestrator already decided. On Large and Critical, the orchestrator runs sharpen on the prompt before the launch (section 2 of `skills/zstack/SKILL.md`) and records `sharpen: applied`, or `sharpen: not run (<reason>)` when the skill is missing. Small and Medium skip sharpen. The launcher requires `--role impl|fix|review`, `--size`, `--verifiable` and `--reason`, and puts two lines at the top of the prompt:
 
 ```text
 zstack: Critical, full verifiable — delegated fix: <reason>
@@ -31,7 +31,7 @@ The rules ask the agent to print the first line again as the first line of its r
 
 ## Single final review gate
 
-A delegated `review` run passes through `scripts/review-gate.sh` before the agent starts. Pass `--checks green` only when the deterministic checks ran and passed; the default `not-run` blocks the review. `--quota` is the Other Models percentage, `exhausted`, or `unknown`. The gate warns from 75%, falls back to `grok-4.7-high` from 80% or when exhausted, and on Critical exits 3 so the orchestrator asks the owner first. `--base` and `--head` default to the merge base with `origin/main` and `HEAD`.
+A delegated `review` run passes through `scripts/review-gate.sh` before the agent starts. Run `scripts/done-gate.sh` first so `.scratch/<slug>/done-gate` exists. When that file exists, the gate uses its `status` and `head`, and `--checks green` cannot override a red or stale result. When the file is missing, pass `--checks green` only when the deterministic checks ran and passed; the output then says `checks=claimed`. The default `not-run` blocks the review. `--quota` is the Other Models percentage, `exhausted`, or `unknown`. The gate warns from 75%, falls back to `grok-4.7-high` from 80% or when exhausted, and on Critical exits 3 so the orchestrator asks the owner first. `--base` and `--head` default to the merge base with `origin/main` and `HEAD`.
 
 The gate keeps one record per branch in `.scratch/<slug>/review-gate` (`<slug>` is the branch name with `/` replaced by `-`). After the run, the launcher appends the base sha, head sha, model, verdict (`pending(exit=<code>)`), and quota. A later review on the same branch is refused unless `--exception architecture`, `--exception public-contract`, or `--exception critical-risk` is passed, and only one such re-review is allowed. Update the verdict afterwards by rewriting that line's `verdict=` field.
 

@@ -59,6 +59,20 @@ fi
 case $slug in *..*|*/*) usage ;; esac
 top=$(git -C "$ws" rev-parse --show-toplevel)
 state=$top/.scratch/$slug/review-gate
+donef=$top/.scratch/$slug/done-gate
+checks_src=$checks
+if [ -f "$donef" ]; then
+  dg_status=$(sed -n 's/^status=//p' "$donef" | tail -n 1)
+  dg_head=$(sed -n 's/^head=//p' "$donef" | tail -n 1)
+  checks_src=done-gate
+  if [ "$dg_status" = green ] && [ "$dg_head" = "$head" ]; then
+    checks=green
+  else
+    checks=red
+  fi
+elif [ "$checks" = green ]; then
+  checks_src=claimed
+fi
 
 opus=0
 case $model in *opus*) opus=1 ;; esac
@@ -121,7 +135,7 @@ if [ "$decision" = allow ] && [ "$opus" -eq 1 ]; then
 fi
 
 if [ "$cmd" = check ]; then
-  printf 'review-gate: %s model=%s kind=%s reason=%s state=%s\n' "$decision" "${effective:-none}" "$kind" "$reason" "$state"
+  printf 'review-gate: %s model=%s kind=%s reason=%s state=%s checks=%s\n' "$decision" "${effective:-none}" "$kind" "$reason" "$state" "$checks_src"
   case $decision in
     allow|fallback) exit 0 ;;
     ask) exit 3 ;;

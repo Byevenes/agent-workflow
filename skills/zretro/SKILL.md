@@ -26,6 +26,7 @@ Read `~/.agents/skills/retro/SKILL.md` and follow it, with these overrides:
 - Present the candidates ranked, as Matt's retro says. The user picks.
 - Personal repos: implement the picked barriers in the same PR or a follow-up PR.
 - Client repos: write the proposal to `.scratch/retro-<date>.md` only. Brayan approves before anything changes.
+- When a picked improvement is meant for zStack itself (skills, scripts, hooks, or docs of agent-workflow), also route it to zLab, the bot that maintains agent-workflow. Append one entry to `docs/zstack-inbox.md` in the agent-workflow repo. Each entry has the date, a generic description of the improvement, the source retro file name, and `status: open`. Later states are `taken` and `done`. Keep the entry generic: no client names, ticket ids, people, client code, or client paths. If agent-workflow is not reachable, write the same entry to `.scratch/zstack-inbox-pending.md` for later copying. Still write the retro log.
 
 If Matt's file does not exist, use the overrides above with the seven retro categories: navigation, automated checks, coding standards, steering files, tool economy, no-ops, information access.
 

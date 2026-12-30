@@ -183,6 +183,24 @@ else
   fi
 fi
 
+audit=''
+top=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+if [ -n "${PUSH_AUDIT_BIN:-}" ] && [ -f "$PUSH_AUDIT_BIN" ]; then
+  audit=$PUSH_AUDIT_BIN
+elif [ -f "$top/scripts/push-audit.sh" ]; then
+  audit=$top/scripts/push-audit.sh
+fi
+if [ -n "$audit" ] && [ -n "$range_base" ]; then
+  audit_rc=0
+  audit_out=$(sh "$audit" "$range_base" "$head_hex") || audit_rc=$?
+  if [ -n "$audit_out" ]; then
+    printf '%s\n' "$audit_out"
+  fi
+  if [ "$audit_rc" -ne 0 ]; then
+    failed=1
+  fi
+fi
+
 if [ "$failed" -ne 0 ]; then
   exit 1
 fi

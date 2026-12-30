@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR GIT_PREFIX
+unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 if [ -n "${GIT_CONFIG_COUNT:-}" ]; then
   _i=0
   while [ "$_i" -lt "$GIT_CONFIG_COUNT" ]; do
@@ -96,10 +97,27 @@ for s in \
   'scripts/sonar-diff-issues.sh' \
   'scripts/check-remote-tests.sh' \
   'scripts/check-export-package.sh' \
-  'scripts/mode-for.sh'
+  'scripts/mode-for.sh' \
+  'scripts/done-gate.sh' \
+  'sharpen: applied' \
+  'sharpen: skipped (Small)' \
+  'sharpen: not run' \
+  'checks=claimed'
 do
   grep -qF -- "$s" "$zs" || bad "zstack skill missing phrase: $s"
 done
+grep -qF '## Sharpen' docs/routing.md || bad "routing: sharpen section missing"
+grep -qF 'sharpen: skipped (Medium)' docs/routing.md || bad "routing: sharpen skip for Medium missing"
+grep -qF 'docs/zstack-inbox.md' docs/routing.md || bad "routing: zstack inbox missing"
+grep -qF 'docs/zstack-inbox.md' skills/zretro/SKILL.md || bad "zretro: zstack inbox missing"
+grep -qF 'zLab' skills/zretro/SKILL.md || bad "zretro: zLab routing missing"
+grep -qF 'Registro de cambios' skills/to-techspec/SKILL.md || bad "to-techspec: Registro de cambios missing"
+grep -qF '**Registro de cambios:** opcional' skills/to-techspec/SKILL.md || bad "to-techspec: Registro de cambios must be optional"
+[ -f docs/zstack-inbox.md ] || bad "docs/zstack-inbox.md missing"
+[ -x scripts/done-gate.sh ] || bad "done-gate: scripts/done-gate.sh missing or not executable"
+[ -x scripts/push-audit.sh ] || bad "push-audit: scripts/push-audit.sh missing or not executable"
+grep -qF 'scripts/done-gate.sh' docs/scripts.md || bad "scripts.md: done-gate missing"
+grep -qF 'scripts/push-audit.sh' docs/scripts.md || bad "scripts.md: push-audit missing"
 grep -q 'push_checks' docs/examples/clients.toml.example || bad "clients.toml.example: push_checks missing"
 grep -q 'scripts/check-commit-order.sh' docs/scripts.md || bad "scripts.md: commit-order gate missing"
 grep -qF 'including private methods and indirect callers' skills/blast-radius/SKILL.md || bad "blast-radius skill: private and indirect callers missing"
@@ -405,6 +423,24 @@ rm -rf "$tmp"
 
 sh scripts/check-draft-sections.sh --example docs/examples/unslop-before-after.md >/dev/null || bad "unslop: required sections missing"
 d=$(mktemp -d)
+{
+  printf '%s\n' \
+    '## Contexto y alcance' \
+    '## Límites y supuestos' \
+    '## Definiciones' \
+    '## Reglas de negocio técnicas' \
+    '## Arquitectura' \
+    '## Modelo de datos y cambios de BD' \
+    '## Contratos y APIs' \
+    '## Errores y reintentos' \
+    '## Seguridad' \
+    '## Atributos de calidad' \
+    '## Ambientes y despliegue' \
+    '## Plan de pruebas' \
+    '## Criterios de verificación técnicos' \
+    '## Pendientes'
+} > "$d/techspec-noreg.md"
+sh scripts/check-draft-sections.sh techspec "$d/techspec-noreg.md" >/dev/null || bad "techspec: draft without Registro de cambios should pass"
 err=$d/err
 printf '%s\n' '## Resumen' uno '## Hallazgos' dos '## Incertidumbres' tres '## Fuentes' cuatro > "$d/es.md"
 env -u ZSTACK_MAX_QUESTIONS_PER_OWNER sh scripts/check-draft-sections.sh analysis "$d/es.md" >/dev/null || bad "analysis: Spanish headings should pass"
@@ -935,6 +971,83 @@ pc_run env CLIENT_SKIP_GITLEAKS=1 CLIENT_ALLOW_MAIN_CONFIG=1 "$pc_bin" "$c_cfg" 
 pc_has "warn main-branch: appsettings.json"
 pc_has "ok push-checks"
 pc_lacks "fail main-branch"
+pa=$(mktemp -d)
+pa_repo=$pa/repo
+git init -q "$pa_repo"
+git -C "$pa_repo" symbolic-ref HEAD refs/heads/main
+git -C "$pa_repo" config user.email user@example.com
+git -C "$pa_repo" config user.name Test
+printf 'base\n' > "$pa_repo/readme.txt"
+printf '%s\n' '{"name":"fx","version":"1.0.0"}' > "$pa_repo/package.json"
+git -C "$pa_repo" add -A
+git -C "$pa_repo" -c user.name=Test -c user.email=user@example.com commit -q -m base
+git -C "$pa_repo" update-ref refs/remotes/origin/main HEAD
+pa_base=$(git -C "$pa_repo" rev-parse HEAD)
+mkdir -p "$pa_repo/src"
+git -C "$pa_repo" checkout -q -b feat/ok "$pa_base"
+printf 'in\n' > "$pa_repo/src/a.txt"
+printf '%s\n' '{"name":"fx","version":"1.1.0"}' > "$pa_repo/package.json"
+git -C "$pa_repo" add -A
+git -C "$pa_repo" -c user.name=Test -c user.email=user@example.com commit -q -m ok
+pa_ok=$(git -C "$pa_repo" rev-parse HEAD)
+printf 'src/*\npackage.json\n' > "$pa/scope.txt"
+pa_out=$(cd "$pa_repo" && sh "$repo_root/scripts/push-audit.sh" "$pa_base" "$pa_ok" --scope "$pa/scope.txt" --email user@example.com) || bad "push-audit: in-scope bump should pass"
+printf '%s\n' "$pa_out" | grep -qF 'ok push-audit' || bad "push-audit: in-scope missing ok"
+git -C "$pa_repo" checkout -q -b feat/out "$pa_base"
+printf 'out\n' > "$pa_repo/outside.txt"
+printf '%s\n' '{"name":"fx","version":"1.2.0"}' > "$pa_repo/package.json"
+git -C "$pa_repo" add -A
+git -C "$pa_repo" -c user.name=Test -c user.email=user@example.com commit -q -m out
+pa_bad=$(git -C "$pa_repo" rev-parse HEAD)
+if (cd "$pa_repo" && sh "$repo_root/scripts/push-audit.sh" "$pa_base" "$pa_bad" --scope "$pa/scope.txt" --email user@example.com) >"$pa/out" 2>&1; then bad "push-audit: out-of-scope file should fail"; fi
+grep -qF 'fail scope: outside.txt' "$pa/out" || bad "push-audit: out-of-scope missing fail scope"
+git -C "$pa_repo" checkout -q -b feat/foreign "$pa_base"
+printf 'f\n' > "$pa_repo/foreign.txt"
+git -C "$pa_repo" add foreign.txt
+git -C "$pa_repo" -c user.name=Other -c user.email=other@example.com commit -q -m foreign
+pa_fr=$(git -C "$pa_repo" rev-parse HEAD)
+if (cd "$pa_repo" && sh "$repo_root/scripts/push-audit.sh" "$pa_base" "$pa_fr" --email user@example.com) >"$pa/fr" 2>&1; then bad "push-audit: foreign author should fail"; fi
+grep -qF "fail foreign: $pa_fr other@example.com" "$pa/fr" || bad "push-audit: foreign author missing sha and email"
+git -C "$pa_repo" checkout -q -b feat/back "$pa_base"
+printf '%s\n' '{"name":"fx","version":"0.9.0"}' > "$pa_repo/package.json"
+git -C "$pa_repo" add package.json
+git -C "$pa_repo" -c user.name=Test -c user.email=user@example.com commit -q -m back
+pa_bk=$(git -C "$pa_repo" rev-parse HEAD)
+if (cd "$pa_repo" && sh "$repo_root/scripts/push-audit.sh" "$pa_base" "$pa_bk" --email user@example.com) >"$pa/bk" 2>&1; then bad "push-audit: version backwards should fail"; fi
+grep -qF 'fail version:' "$pa/bk" || bad "push-audit: version backwards missing fail"
+git -C "$pa_repo" checkout -q -b feat/par "$pa_base"
+printf '%s\n' '{"name":"fx","version":"1.3.0"}' > "$pa_repo/package.json"
+git -C "$pa_repo" add package.json
+git -C "$pa_repo" -c user.name=Test -c user.email=user@example.com commit -q -m par
+git -C "$pa_repo" checkout -q -b feat/rep "$pa_base"
+printf 'r\n' > "$pa_repo/rep.txt"
+printf '%s\n' '{"name":"fx","version":"1.3.0"}' > "$pa_repo/package.json"
+git -C "$pa_repo" add -A
+git -C "$pa_repo" -c user.name=Test -c user.email=user@example.com commit -q -m rep
+pa_rp=$(git -C "$pa_repo" rev-parse HEAD)
+if (cd "$pa_repo" && sh "$repo_root/scripts/push-audit.sh" "$pa_base" "$pa_rp" --email user@example.com) >"$pa/rp" 2>&1; then bad "push-audit: repeated version on a parallel branch should fail"; fi
+grep -qF 'fail version: repeated 1.3.0' "$pa/rp" || bad "push-audit: repeated version missing fail"
+git -C "$pa_repo" checkout -q feat/ok
+git -C "$pa_repo" update-ref refs/remotes/origin/feat/ok "$pa_ok"
+(cd "$pa_repo" && sh "$repo_root/scripts/push-audit.sh" "$pa_base" "$pa_ok" --scope "$pa/scope.txt" --email user@example.com) >/dev/null || bad "push-audit: the branch's own remote ref should not count as a repeated version"
+(cd "$pa_repo" && sh "$repo_root/scripts/push-audit.sh" "$pa_base" "$pa_ok" --scope "$pa/scope.txt" --email user@example.com) >/dev/null || bad "push-audit: clean case should pass"
+mkdir -p "$pa_repo/scripts"
+cp scripts/push-audit.sh "$pa_repo/scripts/push-audit.sh"
+pc_run env CLIENT_SKIP_GITLEAKS=1 "$pc_bin" "$b0" "$c_ok" ABC-123
+[ "$pc_rc" -eq 0 ] || bad "push-checks: still passes when the fixture repo has no push-audit"
+mkdir -p "$pa_repo/hooks"
+git -C "$pa_repo" checkout -q -b feat/hook "$pa_base"
+mkdir -p "$pa_repo/src"
+printf 'h\n' > "$pa_repo/src/h.txt"
+printf '%s\n' '{"name":"fx","version":"1.4.0"}' > "$pa_repo/package.json"
+git -C "$pa_repo" add -A
+git -C "$pa_repo" -c user.name=Test -c user.email=user@example.com commit -q -m hook
+pa_hk=$(git -C "$pa_repo" rev-parse HEAD)
+pc_rc=0
+pc_out=$(cd "$pa_repo" && env CLIENT_SKIP_GITLEAKS=1 "$pc_bin" "$pa_base" "$pa_hk" ABC-123 2>&1) || pc_rc=$?
+[ "$pc_rc" -eq 0 ] || bad "push-checks: audit clean rc=$pc_rc out=$pc_out"
+printf '%s\n' "$pc_out" | grep -qF 'ok push-audit' || bad "push-checks: did not run push-audit when the script exists"
+rm -rf "$pa"
 z40=$(printf '%040d' 0)
 ph=$(mktemp -d)
 mkdir -p "$ph/Clients/app"
@@ -1692,6 +1805,7 @@ rg_rc=0; rg check --model claude-opus-5-5-high --checks not-run >/dev/null 2>&1 
 rg_rc=0; rg check --model claude-opus-5-5-high --checks red >/dev/null 2>&1 || rg_rc=$?
 [ "$rg_rc" -eq 1 ] || bad "review-gate: red checks should block the review (exit $rg_rc)"
 rg check --model claude-opus-5-5-high --checks green --quota 76 2>/dev/null | grep -q '^review-gate: allow model=claude-opus-5-5-high' || bad "review-gate: 76 should allow the preferred model"
+rg check --model claude-opus-5-5-high --checks green --quota 20 2>/dev/null | grep -q 'checks=claimed' || bad "review-gate: missing done-gate file should say checks=claimed"
 rg check --model claude-opus-5-5-high --checks green --quota 76 2>&1 >/dev/null | grep -q 'warning' || bad "review-gate: 75 and above should warn"
 rg check --model claude-opus-5-5-high --checks green --quota 80 2>/dev/null | grep -q '^review-gate: fallback model=grok-4.7-high' || bad "review-gate: 80 should fall back to grok-4.7-high"
 rg check --model claude-opus-5-5-high --checks green --quota exhausted 2>/dev/null | grep -q '^review-gate: fallback model=grok-4.7-high' || bad "review-gate: exhausted quota should fall back"
@@ -1709,6 +1823,38 @@ rg record --model claude-opus-5-5-high --checks green --exception public-contrac
 rg_rc=0; rg check --model claude-opus-5-5-high --checks green --exception architecture >/dev/null 2>&1 || rg_rc=$?
 [ "$rg_rc" -eq 1 ] || bad "review-gate: a second re-review should block (exit $rg_rc)"
 rm -rf "$rg_t/.scratch"
+mkdir -p "$rg_t/.scratch/feat-gate"
+printf 'head=%s\ndirty=no\nstatus=green\nlint exit=0\n' "$rg_sha" > "$rg_t/.scratch/feat-gate/done-gate"
+rg check --model claude-opus-5-5-high --checks green --quota 20 >/dev/null 2>&1 || bad "review-gate: green done-gate file should allow"
+rg check --model claude-opus-5-5-high --checks green --quota 20 2>/dev/null | grep -q 'checks=done-gate' || bad "review-gate: green done-gate file should say checks=done-gate"
+printf 'head=%s\ndirty=no\nstatus=red\nlint exit=1\n' "$rg_sha" > "$rg_t/.scratch/feat-gate/done-gate"
+rg_rc=0; rg check --model claude-opus-5-5-high --checks green --quota 20 >/dev/null 2>&1 || rg_rc=$?
+[ "$rg_rc" -eq 1 ] || bad "review-gate: red done-gate file should block despite --checks green (exit $rg_rc)"
+printf 'head=%s\ndirty=no\nstatus=green\n' deadbeefdeadbeefdeadbeefdeadbeefdeadbeef > "$rg_t/.scratch/feat-gate/done-gate"
+rg_rc=0; rg check --model claude-opus-5-5-high --checks green --quota 20 >/dev/null 2>&1 || rg_rc=$?
+[ "$rg_rc" -eq 1 ] || bad "review-gate: stale done-gate head should block (exit $rg_rc)"
+rm -rf "$rg_t/.scratch"
+dg=$(mktemp -d)
+git init -q "$dg"
+git -C "$dg" symbolic-ref HEAD refs/heads/main
+printf '%s\n' '{"name":"fx","version":"1.0.0","scripts":{"lint":"sh ./lint.sh","typecheck":"sh ./typecheck.sh","test":"sh ./test.sh"}}' > "$dg/package.json"
+printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@" > lint.args' 'exit 0' > "$dg/lint.sh"
+printf '%s\n' '#!/bin/sh' 'exit 0' > "$dg/typecheck.sh"
+printf '%s\n' '#!/bin/sh' 'exit 0' > "$dg/test.sh"
+printf 'ok\n' > "$dg/readme.txt"
+git -C "$dg" add -A
+git -C "$dg" -c user.name=t -c user.email=t@t commit -q -m base
+dg_base=$(git -C "$dg" rev-parse HEAD)
+git -C "$dg" checkout -q -b feat/done
+printf 'change\n' >> "$dg/readme.txt"
+printf 'test\n' > "$dg/app.test.js"
+(cd "$dg" && sh "$repo_root/scripts/done-gate.sh" --base "$dg_base" --slug feat-done) >/dev/null || bad "done-gate: fake package.json lint typecheck test should pass"
+grep -q '^status=green$' "$dg/.scratch/feat-done/done-gate" || bad "done-gate: green result file missing status=green"
+grep -q 'app.test.js' "$dg/lint.args" || bad "done-gate: lint args missed the test file"
+printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@" > lint.args' 'exit 1' > "$dg/lint.sh"
+if (cd "$dg" && sh "$repo_root/scripts/done-gate.sh" --base "$dg_base" --slug feat-done) >/dev/null 2>&1; then bad "done-gate: failing lint should exit non-zero"; fi
+grep -q '^status=red$' "$dg/.scratch/feat-done/done-gate" || bad "done-gate: failing lint should write status=red"
+rm -rf "$dg"
 cd_t=$(mktemp -d)
 printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$@" >"$CD_ARGS"' 'echo "{\"type\":\"result\",\"result\":\"ok\"}"' >"$cd_t/agent"
 chmod +x "$cd_t/agent"

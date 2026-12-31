@@ -59,6 +59,21 @@ fi
 case $slug in *..*|*/*) usage ;; esac
 top=$(git -C "$ws" rev-parse --show-toplevel)
 state=$top/.scratch/$slug/review-gate
+donef=$top/.scratch/$slug/done-gate
+checks_src=missing
+if [ ! -f "$donef" ]; then
+  echo "review-gate: missing $donef; run scripts/done-gate.sh" >&2
+  checks=not-run
+else
+  dg_status=$(sed -n 's/^status=//p' "$donef" | tail -n 1)
+  dg_head=$(sed -n 's/^head=//p' "$donef" | tail -n 1)
+  checks_src=done-gate
+  if [ "$dg_status" = green ] && [ "$dg_head" = "$head" ]; then
+    checks=green
+  else
+    checks=red
+  fi
+fi
 
 opus=0
 case $model in *opus*) opus=1 ;; esac
@@ -78,6 +93,9 @@ reason=first-review
 if [ "$checks" != green ]; then
   decision=block
   reason="deterministic checks $checks"
+  if [ "$checks_src" = missing ]; then
+    reason="done-gate result missing; run scripts/done-gate.sh first"
+  fi
 elif [ "$prior" -gt 0 ]; then
   kind=rereview
   case $exception in
@@ -121,7 +139,7 @@ if [ "$decision" = allow ] && [ "$opus" -eq 1 ]; then
 fi
 
 if [ "$cmd" = check ]; then
-  printf 'review-gate: %s model=%s kind=%s reason=%s state=%s\n' "$decision" "${effective:-none}" "$kind" "$reason" "$state"
+  printf 'review-gate: %s model=%s kind=%s reason=%s state=%s checks=%s\n' "$decision" "${effective:-none}" "$kind" "$reason" "$state" "$checks_src"
   case $decision in
     allow|fallback) exit 0 ;;
     ask) exit 3 ;;

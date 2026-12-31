@@ -31,8 +31,7 @@ sections_for() {
         '## Ambientes y despliegue' \
         '## Plan de pruebas' \
         '## Criterios de verificación técnicos' \
-        '## Pendientes' \
-        '## Registro de cambios'
+        '## Pendientes'
       ;;
     delivery-note)
       printf '%s\n' '## Qué cambió' '## Cómo verificar' '## Riesgos o confirmaciones pendientes'

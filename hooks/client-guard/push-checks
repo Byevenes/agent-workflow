@@ -183,6 +183,123 @@ else
   fi
 fi
 
+rp_resolve() {
+  rp_in=$1
+  rp_hops=${2:-0}
+  [ "$rp_hops" -le 40 ] || return 1
+  case $rp_in in
+    /*) ;;
+    *) rp_in=$(pwd)/$rp_in ;;
+  esac
+  rp_out=/
+  rp_rest=${rp_in#/}
+  while [ -n "$rp_rest" ]; do
+    case $rp_rest in
+      */*) rp_part=${rp_rest%%/*}; rp_rest=${rp_rest#*/} ;;
+      *) rp_part=$rp_rest; rp_rest= ;;
+    esac
+    [ -n "$rp_part" ] || continue
+    [ "$rp_part" = . ] && continue
+    if [ "$rp_part" = .. ]; then
+      if [ "$rp_out" != / ]; then
+        rp_out=${rp_out%/*}
+        [ -n "$rp_out" ] || rp_out=/
+      fi
+      continue
+    fi
+    if [ "$rp_out" = / ]; then
+      rp_next=/$rp_part
+    else
+      rp_next=$rp_out/$rp_part
+    fi
+    if [ -L "$rp_next" ]; then
+      rp_link=$(readlink "$rp_next") || return 1
+      case $rp_link in
+        /*) rp_target=$rp_link ;;
+        *)
+          rp_parent=${rp_next%/*}
+          [ -n "$rp_parent" ] || rp_parent=/
+          rp_target=$rp_parent/$rp_link
+          ;;
+      esac
+      rp_resolved=$(rp_resolve "$rp_target" $((rp_hops + 1))) || return 1
+      rp_out=$rp_resolved
+    else
+      rp_out=$rp_next
+    fi
+  done
+  printf '%s\n' "$rp_out"
+}
+
+try_audit() {
+  ta=$1
+  [ -n "$ta" ] || return 1
+  [ -f "$ta" ] || return 1
+  audit=$ta
+  return 0
+}
+
+try_skill_audit() {
+  sk=$1
+  [ -e "$sk" ] || [ -L "$sk" ] || return 1
+  sk_res=$(rp_resolve "$sk") || return 1
+  try_audit "$sk_res/../../scripts/push-audit.sh"
+}
+
+audit=''
+top=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+if [ -n "${PUSH_AUDIT_BIN:-}" ]; then
+  if [ ! -f "$PUSH_AUDIT_BIN" ]; then
+    report fail "audit: PUSH_AUDIT_BIN is not a file: $PUSH_AUDIT_BIN"
+  else
+    audit=$PUSH_AUDIT_BIN
+  fi
+elif [ -f "$top/scripts/push-audit.sh" ]; then
+  audit=$top/scripts/push-audit.sh
+else
+  self=$0
+  case $self in
+    */*) ;;
+    *) self=$(command -v "$self" 2>/dev/null || printf '%s' "$self") ;;
+  esac
+  self_res=$(rp_resolve "$self" 2>/dev/null || true)
+  if [ -n "$self_res" ]; then
+    self_dir=${self_res%/*}
+    [ -n "$self_dir" ] || self_dir=/
+    try_audit "$self_dir/../../scripts/push-audit.sh" || true
+  fi
+  if [ -z "$audit" ] && [ -n "${AGENT_WORKFLOW_HOME:-}" ]; then
+    try_audit "$AGENT_WORKFLOW_HOME/scripts/push-audit.sh" || true
+  fi
+  if [ -z "$audit" ]; then
+    try_skill_audit "$HOME/.cursor/skills/zstack" || true
+  fi
+  if [ -z "$audit" ]; then
+    try_skill_audit "$HOME/.config/opencode/skills/zstack" || true
+  fi
+  if [ -z "$audit" ]; then
+    try_skill_audit "$HOME/.agents/skills/zstack" || true
+  fi
+  if [ -z "$audit" ]; then
+    try_audit "$HOME/Sites/personal/agent-workflow/scripts/push-audit.sh" || true
+  fi
+  if [ -z "$audit" ]; then
+    report fail "audit: push-audit.sh not found; set PUSH_AUDIT_BIN, add scripts/push-audit.sh, set AGENT_WORKFLOW_HOME, link skills/zstack, or install the workflow repo at \$HOME/Sites/personal/agent-workflow"
+  fi
+fi
+if [ -n "$audit" ]; then
+  audit_slug=$(printf '%s' "$branch" | tr '/' '-')
+  audit_base=$range_base
+  audit_rc=0
+  audit_out=$(sh "$audit" "$audit_base" "$head_hex" --slug "$audit_slug") || audit_rc=$?
+  if [ -n "$audit_out" ]; then
+    printf '%s\n' "$audit_out"
+  fi
+  if [ "$audit_rc" -ne 0 ]; then
+    failed=1
+  fi
+fi
+
 if [ "$failed" -ne 0 ]; then
   exit 1
 fi

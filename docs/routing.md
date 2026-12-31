@@ -62,6 +62,14 @@ Before a design decision or a review, load the target repo's design principles w
 
 When success for a project or a subsystem is undefined, or when judging a change against a named metric, use `project-goals`. The canonical file is docs/project-goals.md in the target repo. This home does not copy it. Never invent a baseline. If a measurement did not run, write `not measured`. The planning rule is in section 2 of `skills/zstack/SKILL.md`.
 
+## Sharpen
+
+On Large and Critical only, zStack runs the pstack `sharpen` skill on the task or prompt before sending it to Cursor CLI or to zninja. Sharpen deepens the task and does not enlarge its scope. Small and Medium skip it. Read the skill by path; it is user-invoked. Record `sharpen: applied`, `sharpen: skipped (Small)`, `sharpen: skipped (Medium)`, or `sharpen: not run (<reason>)`. A missing skill is `not run`, and the run continues. The planning rule is in section 2 of `skills/zstack/SKILL.md`.
+
+## zStack inbox
+
+When a retro produces an improvement for zStack itself (skills, scripts, hooks, or docs of this repo), zretro also appends an open entry to `docs/zstack-inbox.md`. zLab, the bot that maintains agent-workflow, picks up open entries. If this repo is not reachable, the entry goes to `.scratch/zstack-inbox-pending.md`. Entries stay generic.
+
 ## Personal repos and zwt
 
 In a personal repo, when `zwt` is installed, create the task worktree with `zwt new <slug>` and check the checkout with `zwt doctor --output json`. Pin the reader to `schemaVersion` 1; a reader pinned to 1 ignores fields it does not know. `scripts/setup-check.sh` reports this as an info line when `zwt` is installed, and never fails the setup for it. Client repos do not use `zwt`.
